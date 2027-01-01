@@ -6,7 +6,9 @@ directs.
 
 ## Try it
 Open [Chess](https://claude.ai/artifact/GpaQbivM4yDeamFESBPHLH), a private link, on a desktop or a
-phone. Drag a piece to another square, or click or tap it and then the square.
+phone. Play both sides: drag a piece, or click or tap it and then a marked square. The
+buttons by the board change how the marks look. Moves make a sound after your first click
+or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game
 from the code instead: `scripts/setup && npm start`, and open the address it prints.
@@ -32,3 +34,6 @@ next milestone.
 | `scripts/setup` | Installs the project on a clean machine |
 | `scripts/brief` | Prints what a worker needs to know for a milestone |
 | `scripts/verify` | Checks that everything works |
+
+The rules come from [chess.js](https://github.com/jhlywa/chess.js) by Jeff Hlywa, under
+the BSD 2-Clause licence. Its notice is also in `index.html`, so the built page keeps it.
