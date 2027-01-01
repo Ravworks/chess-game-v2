@@ -1,10 +1,26 @@
-// Shows the position.
-import { type Piece, type Position, type Square, startPosition } from "../rules/index.ts";
+// Shows the position and passes on what the player does. It never decides what is
+// allowed: that is movePiece in src/rules.
+import {
+  movePiece,
+  type Piece,
+  type Position,
+  type Square,
+  startPosition,
+} from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
 
 const FILES = "abcdefgh";
 const SVG = "http://www.w3.org/2000/svg";
+
+/** A press that has not been released yet. */
+type Press = {
+  pointerId: number;
+  square: Square;
+  x: number;
+  y: number;
+  dragging: boolean;
+};
 
 function svgElement<K extends keyof SVGElementTagNameMap>(
   name: K,
@@ -24,7 +40,9 @@ const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
 export function showBoard(parent: HTMLElement): void {
   const { colors } = settings;
-  const position: Position = startPosition();
+  let position: Position = startPosition();
+  let chosen: Square | null = null;
+  let press: Press | null = null;
 
   const board = svgElement("svg", {
     viewBox: "0 0 8 8",
@@ -81,22 +99,142 @@ export function showBoard(parent: HTMLElement): void {
     return element;
   }
 
-  for (const [square, rectangle] of rectangles) {
-    const { x, y } = corner(square);
-    rectangle.setAttribute(
-      "fill",
-      (x + y) % 2 === 0 ? colors.lightSquare : colors.darkSquare,
-    );
+  function colourSquares(): void {
+    // A press on a piece marks it at once, unless another piece is already chosen.
+    const marked = press?.dragging ? press.square : (chosen ?? press?.square);
+    for (const [square, rectangle] of rectangles) {
+      const { x, y } = corner(square);
+      const plain = (x + y) % 2 === 0 ? colors.lightSquare : colors.darkSquare;
+      const mark = square === marked && position[square];
+      rectangle.setAttribute("fill", mark ? colors.chosenSquare : plain);
+      rectangle.toggleAttribute("data-chosen", Boolean(mark));
+    }
   }
 
-  /** Draws the pieces from the position. */
+  /** Draws everything again from the position, so the screen cannot drift from it. */
   function draw(): void {
     pieces.replaceChildren(
       ...Object.entries(position).map(([square, piece]) =>
         drawPiece(square as Square, piece),
       ),
     );
+    colourSquares();
   }
+
+  /** Where the pointer is, in squares from the left top corner of the board. */
+  function onBoard(event: PointerEvent): { x: number; y: number } {
+    const box = board.getBoundingClientRect();
+    return {
+      x: ((event.clientX - box.left) / box.width) * 8,
+      y: ((event.clientY - box.top) / box.height) * 8,
+    };
+  }
+
+  function squareAt(event: PointerEvent): Square | null {
+    const { x, y } = onBoard(event);
+    if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
+    return `${FILES.charAt(Math.floor(x))}${8 - Math.floor(y)}` as Square;
+  }
+
+  function move(from: Square, to: Square, slide: boolean): void {
+    const next = movePiece(position, from, to);
+    const moved = next !== position;
+    position = next;
+    draw();
+    if (!moved || !slide) return;
+    const element = pieces.querySelector<SVGUseElement>(`[data-at="${to}"]`);
+    if (!element) return;
+    pieces.append(element); // on top of the others while it slides
+    const a = corner(from);
+    const b = corner(to);
+    element.animate(
+      [{ transform: translate(a.x, a.y) }, { transform: translate(b.x, b.y) }],
+      { duration: settings.slideMs, easing: "ease-out" },
+    );
+  }
+
+  function follow(event: PointerEvent): void {
+    if (!press) return;
+    const element = pieces.querySelector<SVGUseElement>(`[data-at="${press.square}"]`);
+    if (!element) return;
+    const { x, y } = onBoard(event);
+    // A slide that is still running would hold the piece back.
+    for (const animation of element.getAnimations()) animation.cancel();
+    pieces.append(element);
+    element.style.transform = translate(x - 0.5, y - 0.5);
+  }
+
+  /** Forgets a press that will not be released, and puts its piece back. */
+  function interrupt(): void {
+    if (!press) return;
+    press = null;
+    board.classList.remove("dragging");
+    draw();
+  }
+
+  board.addEventListener("pointerdown", (event) => {
+    // A second finger and the other mouse buttons do nothing.
+    if (!event.isPrimary || event.button !== 0) return;
+    interrupt();
+    const square = squareAt(event);
+    if (!square) return;
+    event.preventDefault();
+    board.setPointerCapture(event.pointerId);
+    press = {
+      pointerId: event.pointerId,
+      square,
+      x: event.clientX,
+      y: event.clientY,
+      dragging: false,
+    };
+    colourSquares();
+  });
+
+  board.addEventListener("pointermove", (event) => {
+    if (!press || event.pointerId !== press.pointerId) return;
+    // The button was released somewhere that did not tell us.
+    if (event.buttons === 0) return interrupt();
+    const far =
+      Math.hypot(event.clientX - press.x, event.clientY - press.y) >=
+      settings.dragStartPx;
+    if (!press.dragging) {
+      if (!far || !position[press.square]) return;
+      press.dragging = true;
+      chosen = null;
+      colourSquares();
+      board.classList.add("dragging");
+    }
+    follow(event);
+  });
+
+  board.addEventListener("pointerup", (event) => {
+    if (!press || event.pointerId !== press.pointerId) return;
+    const { square, dragging } = press;
+    press = null;
+    board.classList.remove("dragging");
+    if (dragging) {
+      // Outside the board there is no square, so the piece goes back.
+      const to = squareAt(event);
+      move(square, to ?? square, false);
+    } else if (chosen) {
+      const from = chosen;
+      chosen = null;
+      move(from, square, true); // the chosen square itself cancels
+    } else {
+      if (position[square]) chosen = square;
+      colourSquares();
+    }
+  });
+
+  for (const type of ["pointercancel", "lostpointercapture"] as const) {
+    board.addEventListener(type, (event) => {
+      if (press && event.pointerId === press.pointerId) {
+        interrupt();
+      }
+    });
+  }
+  window.addEventListener("blur", interrupt);
+  board.addEventListener("contextmenu", (event) => event.preventDefault());
 
   draw();
   parent.append(board);
