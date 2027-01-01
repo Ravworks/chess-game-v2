@@ -15,11 +15,44 @@ export const settings = {
     pieceOutline: "#1c1a17",
     blackPieceDetail: "#d9d4c7", // inner lines on black pieces
   },
+  // The marks on the squares a piece may move to. The human chooses one of the three.
   marks: {
-    color: "rgba(28, 26, 23, 0.35)", // on the squares a piece may move to
-    dot: 0.15, // radius on an empty square, as a part of a square
-    ring: 0.44, // radius around a piece that can be taken
-    ringWidth: 0.09,
+    dots: {
+      color: "rgba(28, 26, 23, 0.35)",
+      dot: 0.15, // radius on an empty square, as a part of a square
+      ring: 0.44, // radius around a piece that can be taken
+      ringWidth: 0.09,
+    },
+    tint: {
+      move: "rgba(46, 104, 170, 0.45)",
+      capture: "rgba(190, 56, 44, 0.6)",
+    },
+    corners: {
+      color: "rgba(24, 66, 110, 0.85)",
+      move: 0.18, // the length of a corner's sides, as a part of a square
+      capture: 0.36,
+    },
+  },
+  // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
+  // and how high it is. The final sounds are the human's to choose later (D-1).
+  sounds: {
+    volume: 0.2,
+    notes: {
+      move: [{ at: 0, ms: 80, frequency: 220 }],
+      capture: [
+        { at: 0, ms: 60, frequency: 160 },
+        { at: 55, ms: 100, frequency: 120 },
+      ],
+      check: [
+        { at: 0, ms: 110, frequency: 587 },
+        { at: 110, ms: 180, frequency: 784 },
+      ],
+      end: [
+        { at: 0, ms: 220, frequency: 523 },
+        { at: 170, ms: 220, frequency: 392 },
+        { at: 340, ms: 450, frequency: 262 },
+      ],
+    },
   },
   coordinates: {
     color: "#1c1a17", // the letters a to h and numbers 1 to 8 on the edge squares

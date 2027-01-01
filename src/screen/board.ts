@@ -10,10 +10,12 @@ import {
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
+import { drawMark, type MarkStyle } from "./marks.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
+import type { Sound } from "./sounds.ts";
+import { svgElement } from "./svg.ts";
 
 const FILES = "abcdefgh";
-const SVG = "http://www.w3.org/2000/svg";
 
 /** A press that has not been released yet. */
 type Press = {
@@ -23,15 +25,6 @@ type Press = {
   y: number;
   dragging: boolean;
 };
-
-function svgElement<K extends keyof SVGElementTagNameMap>(
-  name: K,
-  attributes: Record<string, string>,
-): SVGElementTagNameMap[K] {
-  const element = document.createElementNS(SVG, name);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  return element;
-}
 
 /** The left top corner of a square on a board of 8 by 8, with white at the bottom. */
 function corner(square: Square): { x: number; y: number } {
@@ -72,13 +65,25 @@ function drawCoordinates(): SVGGElement {
 
 const PROMOTIONS: readonly Promotion[] = ["q", "r", "b", "n"];
 
-/** The board on the screen. `changed` hears of the game after every move. */
-export function createBoard(changed: (game: Game) => void): {
+/** What a move sounds like: the most important thing that happened. */
+function soundOf(game: Game, capture: boolean): Sound {
+  if (game.ending) return "end";
+  if (game.check) return "check";
+  return capture ? "capture" : "move";
+}
+
+/**
+ * The board on the screen. `changed` hears of the game after every move and new game,
+ * and of the sound a move makes.
+ */
+export function createBoard(changed: (game: Game, sound?: Sound) => void): {
   element: SVGSVGElement;
   restart(): void;
+  markWith(style: MarkStyle): void;
 } {
   const { colors } = settings;
   let game: Game = newGame();
+  let style: MarkStyle = "dots";
   let chosen: Square | null = null;
   let press: Press | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
@@ -158,22 +163,10 @@ export function createBoard(changed: (game: Game) => void): {
 
   function mark(square: Square, capture: boolean): SVGElement {
     const { x, y } = corner(square);
-    const attributes = {
-      cx: `${x + 0.5}`,
-      cy: `${y + 0.5}`,
-      "data-mark": capture ? "capture" : "move",
-      "data-on": square,
-    };
-    const { color, dot, ring, ringWidth } = settings.marks;
-    return capture
-      ? svgElement("circle", {
-          ...attributes,
-          r: `${ring}`,
-          fill: "none",
-          stroke: color,
-          "stroke-width": `${ringWidth}`,
-        })
-      : svgElement("circle", { ...attributes, r: `${dot}`, fill: color });
+    const element = drawMark(style, x, y, capture);
+    element.setAttribute("data-mark", capture ? "capture" : "move");
+    element.setAttribute("data-on", square);
+    return element;
   }
 
   /** Marks the piece that is pressed or chosen, and every square it may move to. */
@@ -295,7 +288,7 @@ export function createBoard(changed: (game: Game) => void): {
       const [start, end] = columns > 0 ? ["h", "f"] : ["a", "d"];
       slide(`${start}${rank}` as Square, `${end}${rank}` as Square);
     }
-    changed(game);
+    changed(game, soundOf(game, chosenMove.capture));
   }
 
   /** Calls off a pawn's move that waits for a choice. */
@@ -413,6 +406,10 @@ export function createBoard(changed: (game: Game) => void): {
       game = newGame();
       draw();
       changed(game);
+    },
+    markWith(next) {
+      style = next;
+      colourSquares();
     },
   };
 }

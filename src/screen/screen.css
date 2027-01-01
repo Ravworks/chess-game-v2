@@ -50,6 +50,20 @@ body {
   cursor: pointer;
 }
 
+.switch {
+  display: flex;
+  gap: 4px;
+}
+
+.controls .switch button {
+  padding: 0 10px;
+}
+
+.controls .switch button[aria-pressed="true"] {
+  color: #262522;
+  background: #f1eee4;
+}
+
 .controls button[hidden] {
   display: none;
 }
