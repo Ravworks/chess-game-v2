@@ -1,0 +1,7 @@
+# Store and check out all text files with Linux line endings, on every system.
+# Scripts with Windows line endings fail on Linux.
+* text=auto eol=lf
+
+# Windows-only scripts need Windows line endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf

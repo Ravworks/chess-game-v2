@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Prints everything a worker needs to know for one milestone, and nothing else.
+# Usage: scripts/brief 2
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+number="${1:-}"
+plan="docs/milestones/$number.md"
+if [[ ! "$number" =~ ^[0-9]+$ ]] || [ ! -f "$plan" ]; then
+  echo "Usage: scripts/brief <number of a milestone that has a plan>" >&2
+  for file in docs/milestones/[0-9]*.md; do
+    if [ -f "$file" ]; then echo "On this branch: $file" >&2; fi
+  done
+  exit 1
+fi
+
+# Prints a file under a clear title, without its comments and repeated empty lines.
+show() {
+  echo
+  echo "=== $1"
+  perl -0pe 's/<!--.*?-->\n?//gs' "$1" | cat -s
+}
+
+show docs/spec.md
+show "$plan"
+if [ -f docs/vision.md ]; then show docs/vision.md; fi
+if [ -f docs/map.md ]; then show docs/map.md; fi
+
+# The decisions that the plan names, and those marked "all".
+wanted="$(awk '/^\*\*Decisions:\*\*/ { on = 1 } /^$/ { on = 0 } on' "$plan" |
+  grep -oE 'D-[0-9]+' | tr '\n' ' ' || true)"
+status=0
+echo
+echo "=== docs/decisions.md (only those for this milestone)"
+awk -v wanted=" $wanted" '
+  /^- \*\*D-[0-9]+/ {
+    match($0, /D-[0-9]+/); id = substr($0, RSTART, RLENGTH)
+    printing = index(wanted, " " id " ") || $0 ~ /^- \*\*D-[0-9]+ \(all\)/
+    if (printing) found[id] = 1
+  }
+  /^[^ -]/ || /^$/ { printing = 0 }
+  printing { print }
+  END {
+    n = split(wanted, ids, " ")
+    for (i = 1; i <= n; i++) if (!(ids[i] in found)) {
+      print "scripts/brief: the plan names " ids[i] ", but docs/decisions.md does not have it." > "/dev/stderr"
+      missing = 1
+    }
+    exit missing
+  }' docs/decisions.md || status=1
+
+if [ -f docs/profile.md ]; then
+  echo
+  echo "=== docs/profile.md (only the build rules)"
+  awk '/^## / { printing = ($0 == "## Build rules"); next } printing' docs/profile.md
+fi
+
+exit "$status"

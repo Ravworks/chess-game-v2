@@ -1,0 +1,17 @@
+# Secrets. Only .env.example, which has names but no values, is committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Output of scripts/verify, such as screenshots and logs
+artifacts/
+
+# Created by operating systems and editors
+.DS_Store
+Thumbs.db
+*.swp
+
+# The first milestone adds the project's own generated folders below, such as
+# node_modules/ or build/.

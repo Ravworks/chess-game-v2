@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# The only definition of "works". Runs every check and fails if one of them fails.
+#
+#   scripts/verify          checks everything. Do this before every push.
+#   scripts/verify <part>   checks one part, which is faster while you work. Give its
+#                           folder, such as src/rules.
+#
+# It prints only what fails, because agents pay for every line they read. Everything
+# else is in artifacts/, which GitHub keeps with the pull request's check. Save
+# screenshots there too.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+part="${1:-}"
+max_lines=60 # of each failing check
+summary=""
+failed=0
+checks=0
+
+rm -rf artifacts
+mkdir -p artifacts/logs
+
+# Usage: check "Name" command arguments...
+check() {
+  local name="$1" result="PASS" start=$SECONDS log
+  log="artifacts/logs/$(printf '%s' "$1" | tr -cs 'A-Za-z0-9\n' '-').log"
+  shift
+  checks=$((checks + 1))
+  if ! "$@" >"$log" 2>&1 </dev/null; then
+    result="FAIL"
+    failed=1
+    echo "=== $name failed. The last $max_lines lines of $log:"
+    sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" | tail -n "$max_lines" | cut -c1-300
+    echo
+  fi
+  summary+="$result  $name ($((SECONDS - start))s)"$'\n'
+}
+
+# The same, but skipped when only one part is checked. For slow checks.
+check_all() {
+  if [ -z "$part" ]; then check "$@"; fi
+}
+
+# Usage: limit 80 docs/spec.md. Keeps the documents that agents read short.
+limit() {
+  local max="$1" file="$2" lines
+  [ -f "$file" ] || return 0
+  lines=$(wc -l <"$file")
+  if [ "$lines" -gt "$max" ]; then
+    failed=1
+    summary+="FAIL  $file has $lines lines, and the limit is $max. See docs/growing.md"$'\n'
+  fi
+}
+
+limit 70 AGENTS.md
+limit 120 docs/director.md
+limit 80 docs/spec.md
+limit 30 docs/vision.md
+limit 60 docs/map.md
+limit 200 docs/decisions.md
+for file in docs/milestones/*.md docs/specs/*.md; do limit 150 "$file"; done
+while IFS= read -r file; do limit 40 "$file"; done < <(git ls-files '*/CLAUDE.md')
+
+# --- The project's own checks, fastest first. The first milestone adds them, ------
+# following "Checks" in docs/profile.md.
+# Use $part to check only one part. Examples:
+#   check     "Lint"   npm run lint
+#   check     "Tests"  npm test -- ${part:+"$part"}
+#   check_all "Page"   npm run test:page
+
+# --- Summary -----------------------------------------------------------------
+printf '%s' "$summary"
+if [ "$checks" -eq 0 ]; then
+  echo "scripts/verify is not configured yet: it has no checks." >&2
+  exit 1
+fi
+if [ "$failed" -ne 0 ]; then
+  echo "Full output: artifacts/logs/"
+elif [ -n "$part" ]; then
+  echo "Only \"$part\" was checked. Run scripts/verify without a name before you push."
+fi
+exit "$failed"

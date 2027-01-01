@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Installs everything the project needs, starting from a clean Linux machine.
+# It must be safe to run twice, and must never ask a question.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# The first milestone replaces the two lines below with the install commands, such as:
+#   npm ci
+echo "scripts/setup is not configured yet. See docs/spec.md for the chosen technology." >&2
+exit 1

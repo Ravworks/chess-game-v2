@@ -1,0 +1,34 @@
+# Runs scripts/verify on a clean machine for every pull request, so "it works"
+# never depends on what an agent says.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch: # adds a "Run workflow" button on GitHub
+
+# The checks can read the code, but cannot change the repository.
+permissions:
+  contents: read
+
+# A new push cancels the check that is still running for the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # stops a hanging test from using up your minutes
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: bash scripts/setup
+      - name: Verify
+        run: bash scripts/verify
+      - name: Save screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifacts
+          path: artifacts/
+          if-no-files-found: ignore
