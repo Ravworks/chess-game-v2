@@ -147,6 +147,17 @@ test("AC-1.3: choosing a piece and then a square moves it", async ({ page }, inf
   expect(await chosen(page)).toEqual([]);
 });
 
+test("AC-1.9: pressing on a marker picks up the piece of that square", async ({
+  page,
+}) => {
+  const marker = await page.locator(".board text", { hasText: "a" }).boundingBox();
+  if (!marker) throw new Error("there is no marker");
+  await hand.down({ x: marker.x + marker.width / 2, y: marker.y + marker.height / 2 });
+  await hand.move(await centre(page, "a4"));
+  await hand.up();
+  await expectShown(page, after(["a1", "a4"]));
+});
+
 test("AC-1.3: choosing the same piece again cancels", async ({ page }) => {
   await tap(page, "e2");
   await tap(page, "e2");

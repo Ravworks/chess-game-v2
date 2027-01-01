@@ -27,6 +27,12 @@ body {
   cursor: grabbing;
 }
 
+.board .coordinates {
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  pointer-events: none;
+}
+
 .board use {
   pointer-events: none;
 }

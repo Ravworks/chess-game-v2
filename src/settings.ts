@@ -11,6 +11,11 @@ export const settings = {
     pieceOutline: "#1c1a17",
     blackPieceDetail: "#d9d4c7", // inner lines on black pieces
   },
+  coordinates: {
+    color: "#1c1a17", // the letters a to h and numbers 1 to 8 on the edge squares
+    size: 0.22, // their height, as a part of a square
+    inset: 0.05, // their distance from the edge of the square
+  },
   boardMarginPx: 8, // space left between the board and the edge of the screen
   dragStartPx: 5, // a press that moves less than this is a click or tap
   slideMs: 140, // how long a piece slides after a move by two clicks or taps

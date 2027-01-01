@@ -38,6 +38,36 @@ function corner(square: Square): { x: number; y: number } {
 
 const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
+/**
+ * The names of the columns along the bottom and of the rows along the left, as used to
+ * write down moves. They sit in a corner of the edge squares, under the pieces.
+ */
+function drawCoordinates(): SVGGElement {
+  const { color, size, inset } = settings.coordinates;
+  const group = svgElement("g", {
+    class: "coordinates",
+    fill: color,
+    "font-size": `${size}`,
+    "aria-hidden": "true",
+  });
+  const label = (name: string, attributes: Record<string, string>) => {
+    const text = svgElement("text", attributes);
+    text.textContent = name;
+    group.append(text);
+  };
+  [...FILES].forEach((file, column) => {
+    label(file, {
+      x: `${column + 1 - inset}`,
+      y: `${8 - inset}`,
+      "text-anchor": "end",
+    });
+  });
+  for (let rank = 1; rank <= 8; rank++) {
+    label(`${rank}`, { x: `${inset}`, y: `${8 - rank + inset}`, dy: "0.75em" });
+  }
+  return group;
+}
+
 export function showBoard(parent: HTMLElement): void {
   const { colors } = settings;
   let position: Position = startPosition();
@@ -58,7 +88,8 @@ export function showBoard(parent: HTMLElement): void {
   }
   const squares = svgElement("g", {});
   const pieces = svgElement("g", {});
-  board.append(definitions, squares, pieces);
+  const coordinates = drawCoordinates();
+  board.append(definitions, squares, coordinates, pieces);
 
   const rectangles = new Map<Square, SVGRectElement>();
   for (let rank = 8; rank >= 1; rank--) {
