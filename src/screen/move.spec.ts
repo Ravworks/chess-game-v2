@@ -182,6 +182,19 @@ test("AC-1.5: a piece dropped off the board or on its own square stays", async (
   expect(await chosen(page)).toEqual([]);
 });
 
+test("AC-1.5: a chosen piece stays when the press is released off the board", async ({
+  page,
+}) => {
+  await tap(page, "a1");
+  await hand.down(await centre(page, "a4"));
+  await hand.move(await outside(page));
+  await hand.up();
+  await expectShown(page, START);
+  expect(await chosen(page)).toEqual(["a1"]);
+  await tap(page, "a4");
+  await expectShown(page, after(["a1", "a4"]));
+});
+
 test("AC-1.5: an interrupted drag puts the piece back and the board goes on", async ({
   page,
 }) => {
@@ -311,4 +324,38 @@ test("AC-1.6: dragging a piece does not scroll the page", async ({ page }) => {
   await hand.move({ x: start.x, y: 200 });
   await hand.up();
   await expect.poll(scrolled).toBeGreaterThan(0);
+});
+
+test("a move by two taps slides briefly, and a drag does not", async ({ page }) => {
+  // Note every animation that the page starts.
+  await page.evaluate(() => {
+    const started: unknown[] = [];
+    Object.assign(window, { started });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      started.push({ at: this.getAttribute("data-at"), options });
+      return animate.call(this, frames, options);
+    };
+  });
+  const started = () => page.evaluate(() => (window as { started?: unknown[] }).started);
+  await drag(page, "e2", "e4");
+  await expectShown(page, after(["e2", "e4"]));
+  expect(await started()).toEqual([]);
+  await tap(page, "d2");
+  await tap(page, "d4");
+  await expect
+    .poll(started)
+    .toEqual([{ at: "d4", options: { duration: settings.slideMs, easing: "ease-out" } }]);
+});
+
+test("a long press on the board opens no menu", async ({ page }) => {
+  // dispatchEvent gives false when the page has stopped what the browser would do.
+  const allowed = await page
+    .locator(".board")
+    .evaluate((board) =>
+      board.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+      ),
+    );
+  expect(allowed).toBe(false);
 });

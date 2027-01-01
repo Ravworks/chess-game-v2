@@ -13,7 +13,12 @@ test("AC-1.1: the page opens with all pieces in place, white at the bottom", asy
   page,
 }, info) => {
   await expectShown(page, START);
-  await expect(page.locator("[data-piece]")).toHaveCount(32);
+  await expect(page.locator(".board use")).toHaveCount(32);
+  // The six kinds of piece each have their own drawing.
+  const drawings = await page
+    .locator(".board symbol")
+    .evaluateAll((all) => all.map((symbol) => symbol.innerHTML));
+  expect(new Set(drawings).size).toBe(6);
   // The bottom right square is light, and the bottom left one dark.
   const box = await page.locator(".board").boundingBox();
   if (!box) throw new Error("there is no board");

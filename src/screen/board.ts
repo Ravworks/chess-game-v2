@@ -216,6 +216,9 @@ export function showBoard(parent: HTMLElement): void {
       // Outside the board there is no square, so the piece goes back.
       const to = squareAt(event);
       move(square, to ?? square, false);
+    } else if (!squareAt(event)) {
+      // Released off the board: the player calls it off.
+      colourSquares();
     } else if (chosen) {
       const from = chosen;
       chosen = null;

@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const address = "http://localhost:4173";
+// Not the port of "npm start", so that both can run at once.
+const port = 4174;
+const address = `http://localhost:${port}`;
 
 // Browser tests end in .spec.ts and run against the built page.
 export default defineConfig({
@@ -21,7 +23,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run build && npx vite preview --port 4173 --strictPort",
+    // Playwright kills the server after a run. Until the system has cleared that process
+    // away, Vite's lock takes it for a running one and refuses to start. The lock is not
+    // needed here, because --strictPort already fails if the port is taken.
+    command: `npm run build && npx vite preview --port ${port} --strictPort --bypass-lock`,
     url: address,
     reuseExistingServer: false,
   },
