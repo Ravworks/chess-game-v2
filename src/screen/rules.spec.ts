@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
 import {
   after,
+  centre,
   chosen,
   drag,
   expectShown,
@@ -52,6 +53,25 @@ test("AC-2.2: a chosen or dragged piece shows where it may go", async ({ page })
   await playAll(page, "e2e4 d7d5");
   await tap(hand, page, "e4");
   expect(await marked(page)).toEqual(["d5 capture", "e5 move"]);
+  // The marks stay while a piece is held and moved.
+  await hand.down(await centre(page, "g1"));
+  await hand.move(await centre(page, "g4"));
+  expect(await marked(page)).toEqual(["e2 move", "f3 move", "h3 move"]);
+  await hand.up();
+  expect(await marked(page)).toEqual([]);
+});
+
+test("AC-2.3: a press that slides off its square calls the move off", async ({
+  page,
+}) => {
+  await tap(hand, page, "e2");
+  await hand.down(await centre(page, "e3"));
+  await hand.move(await centre(page, "a5"));
+  await hand.up();
+  await expectShown(page, START);
+  expect(await chosen(page)).toEqual(["e2"]);
+  await tap(hand, page, "e3");
+  await expectShown(page, after(["e2", "e3"]));
 });
 
 test("AC-2.3: a square that is not legal leaves the board as it was", async ({

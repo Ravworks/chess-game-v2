@@ -1,6 +1,7 @@
 // Promotion, check and the end of the game, all reached by playing from the start.
 import { expect, type Page, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
+import { settings } from "../settings.ts";
 import {
   after,
   drag,
@@ -78,6 +79,10 @@ test("AC-2.7: a king in check is marked, and the screen says so", async ({
   await playAll(page, "e2e4 f7f6 d1h5");
   await expect(status(page)).toHaveText("Check. Black to move");
   await expect(page.locator("rect[data-check]")).toHaveAttribute("data-square", "e8");
+  await expect(page.locator('rect[data-square="e8"]')).toHaveAttribute(
+    "fill",
+    settings.colors.checkSquare,
+  );
   await save(page, info.project.name, "check");
   await playAll(page, "g7g6");
   await expect(page.locator("rect[data-check]")).toHaveCount(0);

@@ -73,6 +73,23 @@ test("AC-2.11: the end of the game has its own sound", async ({ page }) => {
   expect(await heard(page)).toEqual(notes("end"));
 });
 
+test("AC-2.11: sound comes back after the phone interrupted it", async ({ page }) => {
+  await playAll(page, "e2e4");
+  // Safari on an iPhone has this state after a call, or after leaving the app.
+  await page.evaluate(() => {
+    const context = (window as unknown as { made: AudioContext[] }).made[0];
+    Object.defineProperty(context, "state", { get: () => "interrupted" });
+    Object.assign(window, { resumed: 0 });
+    (context as AudioContext).resume = async () => {
+      (window as unknown as { resumed: number }).resumed++;
+    };
+  });
+  await tap(hand, page, "e7");
+  expect(
+    await page.evaluate(() => (window as unknown as { resumed: number }).resumed),
+  ).toBeGreaterThan(0);
+});
+
 test("AC-2.11: the game works without sound", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

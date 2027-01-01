@@ -242,9 +242,8 @@ test("AC-1.5: quick input never loses, copies or freezes a piece", async ({ page
     if (own(a.name)) {
       if (kind !== 4) move(a.name, b.name);
       picked = null;
-    } else if (kind !== 4) {
-      tapped(a.name); // dragging what cannot be picked up counts as a tap on it
     }
+    // Sliding from what cannot be picked up to another square does nothing.
   }
   const expected = Object.fromEntries(
     Object.entries(game.position).map(([at, one]) => [at, `${one.color}${one.type}`]),

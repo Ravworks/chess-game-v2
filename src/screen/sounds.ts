@@ -11,7 +11,10 @@ export function createSounds(): { unlock(): void; play(sound: Sound): void } {
     unlock() {
       try {
         context ??= new AudioContext();
-        if (context.state === "suspended") context.resume().catch(() => {});
+        // Not only "suspended": an iPhone also says "interrupted", after a call.
+        if (context.state !== "running" && context.state !== "closed") {
+          context.resume().catch(() => {});
+        }
       } catch {
         context = null;
       }

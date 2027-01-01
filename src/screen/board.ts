@@ -369,8 +369,8 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
     if (dragging) {
       // Outside the board there is no square, so the piece goes back.
       move(square, squareAt(event) ?? square, true);
-    } else if (!squareAt(event)) {
-      // Released off the board: the player calls it off.
+    } else if (squareAt(event) !== square) {
+      // Released somewhere else, also off the board: the player calls it off.
       colourSquares();
     } else if (own(square)) {
       chosen = from === square ? null : square; // the chosen piece again cancels
