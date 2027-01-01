@@ -4,7 +4,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The first milestone replaces the two lines below with the install commands, such as:
-#   npm ci
-echo "scripts/setup is not configured yet. See docs/spec.md for the chosen technology." >&2
-exit 1
+npm ci
+
+# The browser tests need Chromium. Cloud workers already have it, and must not run
+# "playwright install". Other machines, such as GitHub's, download it here.
+if ! node -e 'process.exit(require("fs").existsSync(require("@playwright/test").chromium.executablePath()) ? 0 : 1)'; then
+  # The system libraries need root, so they are added only where that asks nothing.
+  if [ "$(id -u)" -eq 0 ] || sudo -n true 2>/dev/null; then
+    npx playwright install --with-deps chromium
+  else
+    npx playwright install chromium
+  fi
+fi

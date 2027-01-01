@@ -61,12 +61,14 @@ limit 200 docs/decisions.md
 for file in docs/milestones/*.md docs/specs/*.md; do limit 150 "$file"; done
 while IFS= read -r file; do limit 40 "$file"; done < <(git ls-files '*/CLAUDE.md')
 
-# --- The project's own checks, fastest first. The first milestone adds them, ------
-# following "Checks" in docs/profile.md.
-# Use $part to check only one part. Examples:
-#   check     "Lint"   npm run lint
-#   check     "Tests"  npm test -- ${part:+"$part"}
-#   check_all "Page"   npm run test:page
+# --- The project's own checks, fastest first. "Checks" in docs/profile.md. -------
+check "Style" npm run lint -- ${part:+"$part"}
+check "Types" npm run types
+check "Tests" npm test -- ${part:+"$part"}
+# The browser tests build the page first. Screenshots go to artifacts/screenshots.
+if [ -z "$part" ] || [[ "$part" == src/screen* ]]; then
+  check "Page" npm run test:page -- --pass-with-no-tests ${part:+"$part"}
+fi
 
 # --- Summary -----------------------------------------------------------------
 printf '%s' "$summary"

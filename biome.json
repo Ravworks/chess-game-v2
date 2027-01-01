@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!**/*.md", "!.claude", "!.github"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 90
+  },
+  "linter": {
+    "enabled": true
+  }
+}

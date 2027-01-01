@@ -13,5 +13,6 @@ artifacts/
 Thumbs.db
 *.swp
 
-# The first milestone adds the project's own generated folders below, such as
-# node_modules/ or build/.
+# The project's own generated folders
+node_modules/
+dist/

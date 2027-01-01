@@ -5,8 +5,7 @@ can follow. It is also a practical test of building a project with AI agents tha
 directs.
 
 ## Try it
-There is nothing to try yet. Milestone 1 puts a board with movable pieces at a private
-link, and that link will be here.
+Run `scripts/setup && npm start` and open the address it prints.
 
 ## How it is made
 The work goes in milestones. For each one, an agent writes a plan, the human agrees
