@@ -11,6 +11,12 @@ export const settings = {
     pieceOutline: "#1c1a17",
     blackPieceDetail: "#d9d4c7", // inner lines on black pieces
   },
+  marks: {
+    color: "rgba(28, 26, 23, 0.35)", // on the squares a piece may move to
+    dot: 0.15, // radius on an empty square, as a part of a square
+    ring: 0.44, // radius around a piece that can be taken
+    ringWidth: 0.09,
+  },
   coordinates: {
     color: "#1c1a17", // the letters a to h and numbers 1 to 8 on the edge squares
     size: 0.22, // their height, as a part of a square

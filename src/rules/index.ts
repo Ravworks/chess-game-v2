@@ -7,10 +7,4 @@ export {
   type Promotion,
   play,
 } from "./game.ts";
-export {
-  movePiece,
-  type Piece,
-  type Position,
-  type Square,
-  startPosition,
-} from "./position.ts";
+export { type Piece, type Position, type Square, startPosition } from "./position.ts";

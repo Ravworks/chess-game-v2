@@ -24,15 +24,3 @@ export function startPosition(): Position {
   });
   return position;
 }
-
-/**
- * Puts the piece on `from` onto `to`, replacing whatever is there. Gives the same
- * position back if `from` is empty or equal to `to`. Milestone 2 adds the rules here.
- */
-export function movePiece(position: Position, from: Square, to: Square): Position {
-  const piece = position[from];
-  if (!piece || from === to) return position;
-  const next: Partial<Record<Square, Piece>> = { ...position, [to]: piece };
-  delete next[from];
-  return next;
-}

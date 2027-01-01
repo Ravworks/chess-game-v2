@@ -1,11 +1,12 @@
-// Shows the position and passes on what the player does. It never decides what is
-// allowed: that is movePiece in src/rules.
+// Shows the game and passes on what the player does. It never decides what is
+// allowed: that is src/rules.
 import {
-  movePiece,
+  type Game,
+  movesFrom,
+  newGame,
   type Piece,
-  type Position,
+  play,
   type Square,
-  startPosition,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
@@ -70,7 +71,7 @@ function drawCoordinates(): SVGGElement {
 
 export function showBoard(parent: HTMLElement): void {
   const { colors } = settings;
-  let position: Position = startPosition();
+  let game: Game = newGame();
   let chosen: Square | null = null;
   let press: Press | null = null;
 
@@ -89,7 +90,8 @@ export function showBoard(parent: HTMLElement): void {
   const squares = svgElement("g", {});
   const pieces = svgElement("g", {});
   const coordinates = drawCoordinates();
-  board.append(definitions, squares, coordinates, pieces);
+  const marks = svgElement("g", { class: "marks" });
+  board.append(definitions, squares, coordinates, marks, pieces);
 
   const rectangles = new Map<Square, SVGRectElement>();
   for (let rank = 8; rank >= 1; rank--) {
@@ -130,22 +132,56 @@ export function showBoard(parent: HTMLElement): void {
     return element;
   }
 
+  /** Whether the piece on this square may be picked up now. */
+  const own = (square: Square) =>
+    !game.ending && game.position[square]?.color === game.turn;
+
+  const movesTo = (from: Square, to: Square) =>
+    movesFrom(game, from).filter((move) => move.to === to);
+
+  function mark(square: Square, capture: boolean): SVGElement {
+    const { x, y } = corner(square);
+    const attributes = {
+      cx: `${x + 0.5}`,
+      cy: `${y + 0.5}`,
+      "data-mark": capture ? "capture" : "move",
+      "data-on": square,
+    };
+    const { color, dot, ring, ringWidth } = settings.marks;
+    return capture
+      ? svgElement("circle", {
+          ...attributes,
+          r: `${ring}`,
+          fill: "none",
+          stroke: color,
+          "stroke-width": `${ringWidth}`,
+        })
+      : svgElement("circle", { ...attributes, r: `${dot}`, fill: color });
+  }
+
+  /** Marks the piece that is pressed or chosen, and every square it may move to. */
   function colourSquares(): void {
-    // A press on a piece marks it at once, unless another piece is already chosen.
-    const marked = press?.dragging ? press.square : (chosen ?? press?.square);
+    // A press on an own piece marks it at once, even if another one is chosen.
+    const marked = press && own(press.square) ? press.square : chosen;
     for (const [square, rectangle] of rectangles) {
       const { x, y } = corner(square);
       const plain = (x + y) % 2 === 0 ? colors.lightSquare : colors.darkSquare;
-      const mark = square === marked && position[square];
-      rectangle.setAttribute("fill", mark ? colors.chosenSquare : plain);
-      rectangle.toggleAttribute("data-chosen", Boolean(mark));
+      const isMarked = square === marked;
+      rectangle.setAttribute("fill", isMarked ? colors.chosenSquare : plain);
+      rectangle.toggleAttribute("data-chosen", isMarked);
     }
+    const targets = marked ? movesFrom(game, marked) : [];
+    marks.replaceChildren(
+      ...[...new Map(targets.map((move) => [move.to, move.capture]))].map(
+        ([square, capture]) => mark(square, capture),
+      ),
+    );
   }
 
-  /** Draws everything again from the position, so the screen cannot drift from it. */
+  /** Draws everything again from the game, so the screen cannot drift from it. */
   function draw(): void {
     pieces.replaceChildren(
-      ...Object.entries(position).map(([square, piece]) =>
+      ...Object.entries(game.position).map(([square, piece]) =>
         drawPiece(square as Square, piece),
       ),
     );
@@ -167,12 +203,8 @@ export function showBoard(parent: HTMLElement): void {
     return `${FILES.charAt(Math.floor(x))}${8 - Math.floor(y)}` as Square;
   }
 
-  function move(from: Square, to: Square, slide: boolean): void {
-    const next = movePiece(position, from, to);
-    const moved = next !== position;
-    position = next;
-    draw();
-    if (!moved || !slide) return;
+  /** Shows a piece coming from another square. */
+  function slide(from: Square, to: Square): void {
     const element = pieces.querySelector<SVGUseElement>(`[data-at="${to}"]`);
     if (!element) return;
     pieces.append(element); // on top of the others while it slides
@@ -182,6 +214,26 @@ export function showBoard(parent: HTMLElement): void {
       [{ transform: translate(a.x, a.y) }, { transform: translate(b.x, b.y) }],
       { duration: settings.slideMs, easing: "ease-out" },
     );
+  }
+
+  /** Plays a move that the rules allow. A dragged piece is already where it goes. */
+  function move(from: Square, to: Square, dragged: boolean): void {
+    const chosenMove = movesTo(from, to)[0];
+    if (!chosenMove) {
+      draw();
+      return;
+    }
+    const king = game.position[from]?.type === "k";
+    game = play(game, chosenMove);
+    draw();
+    if (!dragged) slide(from, to);
+    // Castling: the king moved two squares, and the rook comes along.
+    const columns = corner(to).x - corner(from).x;
+    if (king && Math.abs(columns) === 2) {
+      const rank = from.charAt(1);
+      const [start, end] = columns > 0 ? ["h", "f"] : ["a", "d"];
+      slide(`${start}${rank}` as Square, `${end}${rank}` as Square);
+    }
   }
 
   function follow(event: PointerEvent): void {
@@ -229,7 +281,7 @@ export function showBoard(parent: HTMLElement): void {
       Math.hypot(event.clientX - press.x, event.clientY - press.y) >=
       settings.dragStartPx;
     if (!press.dragging) {
-      if (!far || !position[press.square]) return;
+      if (!far || !own(press.square)) return;
       press.dragging = true;
       chosen = null;
       colourSquares();
@@ -243,20 +295,20 @@ export function showBoard(parent: HTMLElement): void {
     const { square, dragging } = press;
     press = null;
     board.classList.remove("dragging");
+    const from = chosen;
     if (dragging) {
       // Outside the board there is no square, so the piece goes back.
-      const to = squareAt(event);
-      move(square, to ?? square, false);
+      move(square, squareAt(event) ?? square, true);
     } else if (!squareAt(event)) {
       // Released off the board: the player calls it off.
       colourSquares();
-    } else if (chosen) {
-      const from = chosen;
-      chosen = null;
-      move(from, square, true); // the chosen square itself cancels
-    } else {
-      if (position[square]) chosen = square;
+    } else if (own(square)) {
+      chosen = from === square ? null : square; // the chosen piece again cancels
       colourSquares();
+    } else {
+      chosen = null;
+      if (from) move(from, square, false);
+      else colourSquares();
     }
   });
 

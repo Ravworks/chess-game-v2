@@ -33,6 +33,7 @@ body {
   pointer-events: none;
 }
 
+.board .marks,
 .board use {
   pointer-events: none;
 }
