@@ -40,7 +40,7 @@ export function shown(page: Page): Promise<Record<string, string>> {
     const area = board.getBoundingClientRect();
     const size = area.width / 8;
     const found: Record<string, string> = {};
-    for (const piece of board.querySelectorAll("use")) {
+    for (const piece of board.querySelectorAll("use[data-at]")) {
       const box = piece.getBoundingClientRect();
       const column = Math.floor((box.x + box.width / 2 - area.x) / size);
       const row = Math.floor((box.y + box.height / 2 - area.y) / size);

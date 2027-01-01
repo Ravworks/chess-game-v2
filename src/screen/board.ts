@@ -5,6 +5,7 @@ import {
   movesFrom,
   newGame,
   type Piece,
+  type Promotion,
   play,
   type Square,
 } from "../rules/index.ts";
@@ -69,11 +70,19 @@ function drawCoordinates(): SVGGElement {
   return group;
 }
 
-export function showBoard(parent: HTMLElement): void {
+const PROMOTIONS: readonly Promotion[] = ["q", "r", "b", "n"];
+
+/** The board on the screen. `changed` hears of the game after every move. */
+export function createBoard(changed: (game: Game) => void): {
+  element: SVGSVGElement;
+  restart(): void;
+} {
   const { colors } = settings;
   let game: Game = newGame();
   let chosen: Square | null = null;
   let press: Press | null = null;
+  /** A pawn's move that waits for the player to choose what it becomes. */
+  let promoting: { from: Square; to: Square; dragged: boolean } | null = null;
 
   const board = svgElement("svg", {
     viewBox: "0 0 8 8",
@@ -91,7 +100,10 @@ export function showBoard(parent: HTMLElement): void {
   const pieces = svgElement("g", {});
   const coordinates = drawCoordinates();
   const marks = svgElement("g", { class: "marks" });
-  board.append(definitions, squares, coordinates, marks, pieces);
+  const chooser = svgElement("g", { class: "chooser" });
+  board.append(definitions, squares, coordinates, marks, pieces, chooser);
+  /** The squares of the open chooser, and what each one stands for. */
+  const choices = new Map<Square, Promotion>();
 
   const rectangles = new Map<Square, SVGRectElement>();
   for (let rank = 8; rank >= 1; rank--) {
@@ -110,7 +122,7 @@ export function showBoard(parent: HTMLElement): void {
     }
   }
 
-  function drawPiece(square: Square, piece: Piece): SVGUseElement {
+  function pieceShape(square: Square, piece: Piece): SVGUseElement {
     const white = piece.color === "w";
     const element = svgElement("use", {
       href: `#shape-${piece.type}`,
@@ -120,8 +132,6 @@ export function showBoard(parent: HTMLElement): void {
       stroke: colors.pieceOutline,
       "stroke-width": "1.5",
       "stroke-linejoin": "round",
-      "data-piece": `${piece.color}${piece.type}`,
-      "data-at": square,
     });
     element.style.setProperty(
       "--detail",
@@ -129,6 +139,13 @@ export function showBoard(parent: HTMLElement): void {
     );
     const { x, y } = corner(square);
     element.style.transform = translate(x, y);
+    return element;
+  }
+
+  function drawPiece(square: Square, piece: Piece): SVGUseElement {
+    const element = pieceShape(square, piece);
+    element.setAttribute("data-piece", `${piece.color}${piece.type}`);
+    element.setAttribute("data-at", square);
     return element;
   }
 
@@ -167,8 +184,15 @@ export function showBoard(parent: HTMLElement): void {
       const { x, y } = corner(square);
       const plain = (x + y) % 2 === 0 ? colors.lightSquare : colors.darkSquare;
       const isMarked = square === marked;
-      rectangle.setAttribute("fill", isMarked ? colors.chosenSquare : plain);
+      const isChecked = square === game.check;
+      const special = isMarked
+        ? colors.chosenSquare
+        : isChecked
+          ? colors.checkSquare
+          : plain;
+      rectangle.setAttribute("fill", special);
       rectangle.toggleAttribute("data-chosen", isMarked);
+      rectangle.toggleAttribute("data-check", isChecked);
     }
     const targets = marked ? movesFrom(game, marked) : [];
     marks.replaceChildren(
@@ -216,11 +240,48 @@ export function showBoard(parent: HTMLElement): void {
     );
   }
 
+  function closeChooser(): void {
+    promoting = null;
+    choices.clear();
+    chooser.replaceChildren();
+  }
+
+  /** Shows the four pieces a pawn can become, from the last row inwards. */
+  function openChooser(from: Square, to: Square, dragged: boolean): void {
+    promoting = { from, to, dragged };
+    chosen = null;
+    draw();
+    const dim = svgElement("rect", { width: "8", height: "8", fill: colors.dim });
+    chooser.replaceChildren(dim);
+    const column = corner(to).x;
+    const inwards = to.charAt(1) === "8" ? -1 : 1;
+    PROMOTIONS.forEach((type, i) => {
+      const square =
+        `${FILES.charAt(column)}${Number(to.charAt(1)) + i * inwards}` as Square;
+      const { x, y } = corner(square);
+      const cell = svgElement("rect", {
+        x: `${x}`,
+        y: `${y}`,
+        width: "1",
+        height: "1",
+        fill: colors.chooser,
+        stroke: colors.pieceOutline,
+        "stroke-width": "0.02",
+        "data-choose": type,
+      });
+      chooser.append(cell, pieceShape(square, { color: game.turn, type }));
+      choices.set(square, type);
+    });
+  }
+
   /** Plays a move that the rules allow. A dragged piece is already where it goes. */
-  function move(from: Square, to: Square, dragged: boolean): void {
-    const chosenMove = movesTo(from, to)[0];
+  function move(from: Square, to: Square, dragged: boolean, promotion?: Promotion): void {
+    const allowed = movesTo(from, to);
+    const chosenMove = allowed.find((one) => one.promotion === promotion);
     if (!chosenMove) {
-      draw();
+      // A pawn reaching the last row: ask first what it becomes.
+      if (allowed.length > 0) openChooser(from, to, dragged);
+      else draw();
       return;
     }
     const king = game.position[from]?.type === "k";
@@ -234,6 +295,13 @@ export function showBoard(parent: HTMLElement): void {
       const [start, end] = columns > 0 ? ["h", "f"] : ["a", "d"];
       slide(`${start}${rank}` as Square, `${end}${rank}` as Square);
     }
+    changed(game);
+  }
+
+  /** Calls off a pawn's move that waits for a choice. */
+  function callOff(): void {
+    closeChooser();
+    colourSquares();
   }
 
   function follow(event: PointerEvent): void {
@@ -262,6 +330,15 @@ export function showBoard(parent: HTMLElement): void {
     const square = squareAt(event);
     if (!square) return;
     event.preventDefault();
+    if (promoting) {
+      const { from, to, dragged } = promoting;
+      const type = choices.get(square);
+      if (type) {
+        closeChooser();
+        move(from, to, dragged, type);
+      } else callOff();
+      return;
+    }
     board.setPointerCapture(event.pointerId);
     press = {
       pointerId: event.pointerId,
@@ -320,8 +397,22 @@ export function showBoard(parent: HTMLElement): void {
     });
   }
   window.addEventListener("blur", interrupt);
+  // A press anywhere else on the page calls the choice off too.
+  document.addEventListener("pointerdown", (event) => {
+    if (promoting && !board.contains(event.target as Node)) callOff();
+  });
   board.addEventListener("contextmenu", (event) => event.preventDefault());
 
   draw();
-  parent.append(board);
+  return {
+    element: board,
+    restart() {
+      interrupt();
+      closeChooser();
+      chosen = null;
+      game = newGame();
+      draw();
+      changed(game);
+    },
+  };
 }

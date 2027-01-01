@@ -83,8 +83,8 @@ test("AC-1.9: the markers are clear on both square colours", () => {
       .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
       .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
       .reduce((sum, c, i) => sum + c * ([0.2126, 0.7152, 0.0722][i] as number), 0);
-  const { lightSquare, darkSquare, chosenSquare } = settings.colors;
-  for (const square of [lightSquare, darkSquare, chosenSquare]) {
+  const { lightSquare, darkSquare, chosenSquare, checkSquare } = settings.colors;
+  for (const square of [lightSquare, darkSquare, chosenSquare, checkSquare]) {
     const [low, high] = [light(square), light(settings.coordinates.color)].sort(
       (a, b) => a - b,
     ) as [number, number];

@@ -6,6 +6,10 @@ export const settings = {
     lightSquare: "#e9e4d4",
     darkSquare: "#7d9272",
     chosenSquare: "#e9c257", // under the piece that was picked up or chosen
+    checkSquare: "#e0786c", // under a king in check
+    text: "#f1eee4", // the words next to the board
+    dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen
+    chooser: "#f4f1e6", // behind each piece a pawn can become
     whitePiece: "#fbfaf5",
     blackPiece: "#33302c",
     pieceOutline: "#1c1a17",
