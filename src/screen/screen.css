@@ -1,0 +1,38 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  display: grid;
+  place-items: center;
+}
+
+.board {
+  display: block;
+  width: calc(min(100vw, 100dvh) - 2 * var(--board-margin));
+  aspect-ratio: 1;
+  /* A finger on the board moves pieces, and never scrolls or zooms the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.board.dragging {
+  cursor: grabbing;
+}
+
+.board .coordinates {
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.board use {
+  pointer-events: none;
+}
