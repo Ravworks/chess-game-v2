@@ -3,17 +3,6 @@
 For games and other projects where the experience matters as much as whether it works.
 Checks show that a build is worth playing. Only the human can say whether it is good.
 
-## Start
-Ask in the interview:
-- What should it feel like to play? Which games come close, and what do you like about
-  them?
-- What should it not be?
-- Who plays it, on what device, and how long is one session?
-
-Create `docs/vision.md`, in at most 30 lines: the feeling in one or two sentences,
-3 to 5 principles that settle disagreements (such as "calm over exciting"), examples
-and what to take from each, and what to avoid.
-
 ## Milestones
 Many small ones, each playable. Get the core right before content, menus or polish. When
 the human tries one, give them one or two things to pay attention to. Ask what they felt
