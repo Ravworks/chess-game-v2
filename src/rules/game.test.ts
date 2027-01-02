@@ -330,3 +330,35 @@ describe("what bots use", () => {
     expect(position.moves(true)).toEqual([]);
   });
 });
+
+describe("draws in a search", () => {
+  const make = (position: ReturnType<typeof search>, from: Square, to: Square) => {
+    const move = position.moves().find((one) => one.from === from && one.to === to);
+    expect(move && position.make(move), `${from}${to}`).toBe(true);
+  };
+
+  test("AC-3.6: sees a third repetition", () => {
+    const position = search(playAll("g1f3 g8f6 f3g1 f6g8 g1f3 g8f6"));
+    expect(position.drawn()).toBe(false);
+    make(position, "f3", "g1");
+    expect(position.drawn()).toBe(false);
+    make(position, "f6", "g8");
+    expect(position.drawn()).toBe(true);
+  });
+
+  test("AC-3.6: sees too little material and the 50 move rule", () => {
+    const bare = search(newGame("8/8/8/3k4/3P4/8/8/K1B5 b - - 0 1"));
+    make(bare, "d5", "d4");
+    expect(bare.drawn()).toBe(true);
+    const slow = search(newGame("2kr4/8/R7/6P1/8/5K2/4N3/8 w - - 99 126"));
+    expect(slow.drawn()).toBe(false);
+    make(slow, "f3", "g2");
+    expect(slow.drawn()).toBe(true);
+  });
+
+  test("AC-3.6: checkmate on the last move is not a draw", () => {
+    const position = search(newGame("6k1/5ppp/8/8/8/8/8/R6K w - - 99 80"));
+    make(position, "a1", "a8");
+    expect(position.drawn()).toBe(false);
+  });
+});

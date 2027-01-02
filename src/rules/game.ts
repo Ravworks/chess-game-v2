@@ -183,6 +183,11 @@ export type Search = {
   make(move: Move): boolean;
   undo(): void;
   inCheck(): boolean;
+  /**
+   * Whether the game would end here as a draw by too little material, repetition or the
+   * 50 move rule. Checkmate and stalemate show in the moves instead.
+   */
+  drawn(): boolean;
 };
 
 type Board = { _board: (Piece | undefined)[] };
@@ -229,6 +234,8 @@ export function search(game: Game): Search {
   const chess = new Chess(game.fen);
   Object.assign(chess, FASTER);
   const inner = internals(chess);
+  /** How many moves have been made and not undone. */
+  let made = 0;
   return {
     moves(gaining) {
       const found: Found[] = [];
@@ -241,13 +248,28 @@ export function search(game: Game): Search {
     make(move) {
       const us = chess.turn();
       inner._makeMove((move as Found).internal);
-      if (!inner._isKingAttacked(us)) return true;
+      if (!inner._isKingAttacked(us)) {
+        made++;
+        return true;
+      }
       inner._undoMove();
       return false;
     },
     undo() {
+      made--;
       inner._undoMove();
     },
     inCheck: () => chess.inCheck(),
+    drawn() {
+      const fields = chess.fen().split(" ");
+      const here = fields.slice(0, 4).join(" ");
+      const draw =
+        chess.isInsufficientMaterial() ||
+        Number(fields[4]) >= 100 ||
+        // Without a move made, the game's positions already count this one.
+        game.seen.filter((one) => one === here).length >= (made ? 2 : 3);
+      // Checkmate comes first: it also counts on the last move before a draw.
+      return draw && !(chess.inCheck() && chess.moves().length === 0);
+    },
   };
 }

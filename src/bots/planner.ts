@@ -48,6 +48,8 @@ function value(
   low: number,
   high: number,
 ): number {
+  // A draw by your reply counts. Later ones are not looked for, to keep it fast.
+  if (depth === settings.planner.depth - 2 && position.drawn()) return 0;
   const checked = position.inCheck();
   // Out of check at the end of the looking ahead, you need not take anything. In check
   // you must answer it, whatever it is.
@@ -60,10 +62,14 @@ function value(
   let legal = 0;
   for (const move of ordered(position.moves(quiet))) {
     const floor = Math.max(low, result);
-    // A capture that cannot help, even if what it takes is kept.
-    if (quiet && points + gain(move) <= floor) continue;
     if (!position.make(move)) continue;
     legal++;
+    // A capture that cannot help, even if what it takes is kept. One that gives check is
+    // looked at anyway, because the answer to it may cost more.
+    if (quiet && points + gain(move) <= floor && !position.inCheck()) {
+      position.undo();
+      continue;
+    }
     // Only whether there is a legal move matters, not where it leads.
     if (depth <= 0 && captures <= 0) {
       position.undo();
