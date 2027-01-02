@@ -6,6 +6,8 @@ export const settings = {
     lightSquare: "#e9e4d4",
     darkSquare: "#7d9272",
     chosenSquare: "#e9c257", // under the piece that was picked up or chosen
+    lastLightSquare: "#b4d2e4", // where the last move came from and went to, on a light
+    lastDarkSquare: "#6a97b0", // and on a dark square
     checkSquare: "#e0786c", // under a king in check
     text: "#f1eee4", // the words next to the board
     dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen
@@ -15,23 +17,11 @@ export const settings = {
     pieceOutline: "#1c1a17",
     blackPieceDetail: "#d9d4c7", // inner lines on black pieces
   },
-  // The marks on the squares a piece may move to. The human chooses one of the three.
   marks: {
-    dots: {
-      color: "rgba(28, 26, 23, 0.35)",
-      dot: 0.15, // radius on an empty square, as a part of a square
-      ring: 0.44, // radius around a piece that can be taken
-      ringWidth: 0.09,
-    },
-    tint: {
-      move: "rgba(46, 104, 170, 0.45)",
-      capture: "rgba(190, 56, 44, 0.6)",
-    },
-    corners: {
-      color: "rgba(24, 66, 110, 0.85)",
-      move: 0.18, // the length of a corner's sides, as a part of a square
-      capture: 0.36,
-    },
+    color: "rgba(28, 26, 23, 0.35)", // on the squares a piece may move to (D-8)
+    dot: 0.15, // radius on an empty square, as a part of a square
+    ring: 0.44, // radius around a piece that can be taken
+    ringWidth: 0.09,
   },
   // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
   // and how high it is. The final sounds are the human's to choose later (D-1).

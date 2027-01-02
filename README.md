@@ -6,8 +6,7 @@ directs.
 
 ## Try it
 Open [Chess](https://claude.ai/artifact/GpaQbivM4yDeamFESBPHLH), a private link, on a desktop or a
-phone. Play both sides: drag a piece, or click or tap it and then a marked square. The
-buttons by the board change how the marks look. Moves make a sound after your first click
+phone. Play both sides: drag a piece, or click or tap it and then a marked square. Moves make a sound after your first click
 or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game

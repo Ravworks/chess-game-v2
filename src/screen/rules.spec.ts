@@ -1,6 +1,7 @@
 // The board follows the rules. Which moves are legal is tested in src/rules.
 import { expect, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
+import { settings } from "../settings.ts";
 import {
   after,
   centre,
@@ -53,6 +54,12 @@ test("AC-2.2: a chosen or dragged piece shows where it may go", async ({ page })
   await playAll(page, "e2e4 d7d5");
   await tap(hand, page, "e4");
   expect(await marked(page)).toEqual(["d5 capture", "e5 move"]);
+  // A dot on an empty square, and a ring around a piece that can be taken.
+  await expect(page.locator('[data-on="e5"]')).toHaveAttribute(
+    "r",
+    `${settings.marks.dot}`,
+  );
+  await expect(page.locator('[data-on="d5"]')).toHaveAttribute("fill", "none");
   // The marks stay while a piece is held and moved.
   await hand.down(await centre(page, "g1"));
   await hand.move(await centre(page, "g4"));

@@ -10,7 +10,6 @@ import {
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
-import { drawMark, type MarkStyle } from "./marks.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
 import type { Sound } from "./sounds.ts";
 import { svgElement } from "./svg.ts";
@@ -79,11 +78,11 @@ function soundOf(game: Game, capture: boolean): Sound {
 export function createBoard(changed: (game: Game, sound?: Sound) => void): {
   element: SVGSVGElement;
   restart(): void;
-  markWith(style: MarkStyle): void;
 } {
   const { colors } = settings;
   let game: Game = newGame();
-  let style: MarkStyle = "dots";
+  /** The squares of the last move: where the piece came from and where it went. */
+  let last: readonly Square[] = [];
   let chosen: Square | null = null;
   let press: Press | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
@@ -161,12 +160,25 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
   const movesTo = (from: Square, to: Square) =>
     movesFrom(game, from).filter((move) => move.to === to);
 
+  /** A dot on an empty square, and a ring around a piece that can be taken. */
   function mark(square: Square, capture: boolean): SVGElement {
     const { x, y } = corner(square);
-    const element = drawMark(style, x, y, capture);
-    element.setAttribute("data-mark", capture ? "capture" : "move");
-    element.setAttribute("data-on", square);
-    return element;
+    const { color, dot, ring, ringWidth } = settings.marks;
+    const circle = {
+      cx: `${x + 0.5}`,
+      cy: `${y + 0.5}`,
+      "data-mark": capture ? "capture" : "move",
+      "data-on": square,
+    };
+    return capture
+      ? svgElement("circle", {
+          ...circle,
+          r: `${ring}`,
+          fill: "none",
+          stroke: color,
+          "stroke-width": `${ringWidth}`,
+        })
+      : svgElement("circle", { ...circle, r: `${dot}`, fill: color });
   }
 
   /** Marks the piece that is pressed or chosen, and every square it may move to. */
@@ -175,7 +187,15 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
     const marked = press && own(press.square) ? press.square : chosen;
     for (const [square, rectangle] of rectangles) {
       const { x, y } = corner(square);
-      const plain = (x + y) % 2 === 0 ? colors.lightSquare : colors.darkSquare;
+      const light = (x + y) % 2 === 0;
+      const isLast = last.includes(square);
+      const plain = isLast
+        ? light
+          ? colors.lastLightSquare
+          : colors.lastDarkSquare
+        : light
+          ? colors.lightSquare
+          : colors.darkSquare;
       const isMarked = square === marked;
       const isChecked = square === game.check;
       const special = isMarked
@@ -186,6 +206,7 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
       rectangle.setAttribute("fill", special);
       rectangle.toggleAttribute("data-chosen", isMarked);
       rectangle.toggleAttribute("data-check", isChecked);
+      rectangle.toggleAttribute("data-last", isLast);
     }
     const targets = marked ? movesFrom(game, marked) : [];
     marks.replaceChildren(
@@ -279,6 +300,7 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
     }
     const king = game.position[from]?.type === "k";
     game = play(game, chosenMove);
+    last = [from, to];
     draw();
     if (!dragged) slide(from, to);
     // Castling: the king moved two squares, and the rook comes along.
@@ -403,13 +425,10 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
       interrupt();
       closeChooser();
       chosen = null;
+      last = [];
       game = newGame();
       draw();
       changed(game);
-    },
-    markWith(next) {
-      style = next;
-      colourSquares();
     },
   };
 }

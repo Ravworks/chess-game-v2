@@ -73,6 +73,64 @@ test("AC-2.2: the marks can be seen", async ({ page }, info) => {
   await save(page, info.project.name, "marks");
 });
 
+/** The colour of a square when it belongs to the last move. */
+const lastColour = (square: Square) =>
+  /* a1 is dark */ ("abcdefgh".indexOf(square.charAt(0)) + Number(square.charAt(1))) %
+    2 ===
+  0
+    ? settings.colors.lastLightSquare
+    : settings.colors.lastDarkSquare;
+
+/** Exactly these two squares are coloured as the last move. */
+async function expectLast(page: Page, squares: Square[]) {
+  await expect
+    .poll(() =>
+      page
+        .locator("rect[data-last]")
+        .evaluateAll((all) => all.map((one) => one.getAttribute("data-square")).sort()),
+    )
+    .toEqual([...squares].sort());
+}
+
+const square = (page: Page, name: Square) => page.locator(`rect[data-square="${name}"]`);
+
+test("AC-2.16: both squares of the last move are coloured", async ({ page }, info) => {
+  await expectLast(page, []);
+  await playAll(page, "e2e4");
+  await expectLast(page, ["e2", "e4"]);
+  for (const name of ["e2", "e4"] as const) {
+    await expect(square(page, name)).toHaveAttribute("fill", lastColour(name));
+  }
+  await drag(hand, page, "e7", "e5");
+  await expectLast(page, ["e7", "e5"]);
+  await expect(square(page, "e2")).toHaveAttribute("fill", settings.colors.lightSquare);
+  // A move that is not legal leaves it as it was.
+  await drag(hand, page, "e4", "e5");
+  await expectLast(page, ["e7", "e5"]);
+  // The colour stays under a dot and under a ring.
+  await playAll(page, "g1f3 b8c6 f1b5 c6d4");
+  await tap(hand, page, "b5"); // c6, where the knight came from, is a move
+  await expect(page.locator('[data-on="c6"]')).toHaveAttribute("data-mark", "move");
+  await expect(square(page, "c6")).toHaveAttribute("fill", lastColour("c6"));
+  await tap(hand, page, "f3"); // d4, where it went, can be taken
+  await expect(page.locator('[data-on="d4"]')).toHaveAttribute("data-mark", "capture");
+  await expect(square(page, "d4")).toHaveAttribute("fill", lastColour("d4"));
+  await expect(square(page, "f3")).toHaveAttribute("fill", settings.colors.chosenSquare);
+  await save(page, info.project.name, "last-move");
+});
+
+test("AC-2.16: the last move is coloured beside a check, until a new game", async ({
+  page,
+}, info) => {
+  await playAll(page, "f2f3 e7e5 g2g4 d8h4");
+  await expectLast(page, ["d8", "h4"]);
+  await expect(square(page, "e1")).toHaveAttribute("fill", settings.colors.checkSquare);
+  await expect(square(page, "h4")).toHaveAttribute("fill", lastColour("h4"));
+  await save(page, info.project.name, "last-move-check");
+  await again(page).click();
+  await expectLast(page, []);
+});
+
 test("AC-2.7: a king in check is marked, and the screen says so", async ({
   page,
 }, info) => {

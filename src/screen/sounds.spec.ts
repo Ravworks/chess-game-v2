@@ -1,8 +1,8 @@
-// The sounds, and the three styles of move marks.
+// The sounds.
 import { expect, type Page, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
-import { type Hand, handFor, marked, tap } from "./testing.ts";
+import { type Hand, handFor, tap } from "./testing.ts";
 
 let hand: Hand;
 
@@ -105,35 +105,4 @@ test("AC-2.11: the game works without sound", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("White to move");
   await expect(page.locator('[data-at="e5"]')).toHaveCount(1);
   expect(errors).toEqual([]);
-});
-
-test("the move marks can be shown in three styles", async ({ page }, info) => {
-  await playAll(page, "e2e4 d7d5");
-  await tap(hand, page, "e4");
-  const looks: string[] = [];
-  for (const name of ["Dots", "Tint", "Corners"]) {
-    const button = page.getByRole("button", { name });
-    await button.click();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator('[aria-pressed="true"]')).toHaveCount(1);
-    // The chosen piece stays chosen, and a capture looks different from a move.
-    expect(await marked(page)).toEqual(["d5 capture", "e5 move"]);
-    const [capture, move] = await Promise.all(
-      ["d5", "e5"].map((square) =>
-        page
-          .locator(`[data-on="${square}"]`)
-          .evaluate((one) => [
-            one.getAttribute("fill"),
-            Math.round((one as SVGGeometryElement).getTotalLength() * 100),
-          ]),
-      ),
-    );
-    expect(capture).not.toEqual(move);
-    looks.push(await page.locator('[data-on="d5"]').evaluate((one) => one.tagName));
-    await page.screenshot({
-      path: `artifacts/screenshots/${info.project.name}-marks-${name.toLowerCase()}.png`,
-      animations: "disabled",
-    });
-  }
-  expect(looks).toEqual(["circle", "rect", "path"]);
 });
