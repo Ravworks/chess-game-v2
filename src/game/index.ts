@@ -11,3 +11,4 @@ export {
   type Ply,
   type Setup,
 } from "./match.ts";
+export type { Store } from "./saved.ts";
