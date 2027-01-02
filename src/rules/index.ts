@@ -3,6 +3,7 @@ export {
   type Ending,
   type Game,
   guarded,
+  guards,
   type Move,
   movesFrom,
   newGame,

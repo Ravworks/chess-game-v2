@@ -13,6 +13,9 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-15 (screen)** A right-click, or a tap in arrows mode, shows arrows from the pieces of
+  both sides that guard the square. Why: the human asked for it. Not: one side only, or
+  arrows that stay once another square or an arrow is chosen.
 - **D-14 (screen)** Guarded squares are shown as a tint, split in two for a square of both.
   Why: the human chose this. Not: corner triangles or frames, which the human saw.
   Reconsider if: the human asks for it.

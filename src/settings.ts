@@ -40,6 +40,7 @@ export const settings = {
     head: 0.42, // the length of the point
     headWidth: 0.46,
     start: 0.2, // how far from the middle of the first square it begins
+    outlineWidth: 0.08, // around the square whose guards are shown
   },
   // What the bots count each piece as, in points. The king cannot be taken.
   pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },

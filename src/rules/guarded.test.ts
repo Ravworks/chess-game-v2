@@ -1,6 +1,14 @@
 import { Chess, SQUARES } from "chess.js";
 import { describe, expect, test } from "vitest";
-import { allMoves, type Game, guarded, newGame, play, type Square } from "./index.ts";
+import {
+  allMoves,
+  type Game,
+  guarded,
+  guards,
+  newGame,
+  play,
+  type Square,
+} from "./index.ts";
 
 function playAll(moves: string, start: Game = newGame()): Game {
   let game = start;
@@ -69,6 +77,17 @@ describe("the squares a side guards", () => {
     const mate = playAll("f2f3 e7e5 g2g4 d8h4");
     expect(guarded(mate, "w").size).toBe(0);
     expect(guarded(mate, "b").size).toBe(0);
+  });
+
+  test("AC-5.14: the pieces that guard a square, of each side", () => {
+    // The pinned knight on e2 and the king both guard d1 or d4.
+    const game = newGame("k3r3/8/8/8/8/8/4N3/3QK3 w - - 0 1");
+    expect([...guards(game, "d4", "w")].sort()).toEqual(["d1", "e2"]);
+    expect([...guards(game, "e2", "w")].sort()).toEqual(["d1", "e1"]);
+    expect(guards(game, "e2", "b")).toEqual(["e8"]);
+    // Nothing for a king's square, or once the game is over.
+    expect(guards(game, "e1", "w")).toEqual([]);
+    expect(guards(playAll("f2f3 e7e5 g2g4 d8h4"), "h4", "b")).toEqual([]);
   });
 
   test("AC-5.2: in random games it is every square where a piece could be taken", () => {

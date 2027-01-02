@@ -170,6 +170,18 @@ export function guarded(game: Game, colour: Piece["color"]): ReadonlySet<Square>
   return found;
 }
 
+/**
+ * The squares of the pieces of one side that guard this square, as `guarded` means it.
+ */
+export function guards(
+  game: Game,
+  square: Square,
+  colour: Piece["color"],
+): readonly Square[] {
+  if (!guarded(game, colour).has(square)) return [];
+  return new Chess(game.fen).attackers(square, colour);
+}
+
 /** Every legal move, and none once the game is over. */
 export function allMoves(game: Game): readonly Move[] {
   return game.moves;

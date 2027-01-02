@@ -1,6 +1,7 @@
 // The highlighted squares and the arrows.
 import { expect, type Page, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
+import { settings } from "../settings.ts";
 import {
   after,
   bothSides,
@@ -172,4 +173,86 @@ test("AC-5.6: a bot's move, Undo and a new game clear the arrows", async ({ page
   await draw();
   await button(page, "Restart").click();
   expect(await arrows(page)).toEqual([]);
+});
+
+/** Where the arrows of the guards start, by the colour of the side. */
+const guardArrows = (page: Page) =>
+  page
+    .locator("[data-guard]")
+    .evaluateAll((all) =>
+      all
+        .map((one) => `${one.getAttribute("data-guard")} ${one.getAttribute("fill")}`)
+        .sort(),
+    );
+
+const { yours, theirs } = settings.highlights;
+
+test("AC-5.14: a tap in Arrows mode shows who guards a square", async ({
+  page,
+}, info) => {
+  await bothSides(page);
+  await playAll(page, "e2e4 e7e6");
+  await button(page, "Arrows").click();
+  await drag(hand, page, "a2", "a4");
+  await tap(hand, page, "d5");
+  expect(await guardArrows(page)).toEqual([`e4d5 ${yours}`, `e6d5 ${theirs}`]);
+  await save(page, info.project.name, "guards");
+  // Another square replaces them, and the same one again removes them.
+  await tap(hand, page, "f3");
+  expect(await guardArrows(page)).toEqual(
+    ["d1f3", "g1f3", "g2f3"].map((one) => `${one} ${yours}`),
+  );
+  await tap(hand, page, "f3");
+  expect(await guardArrows(page)).toEqual([]);
+  await expect(page.locator("[data-guarding]")).toHaveCount(0);
+  // Drawing an arrow removes them too, and the drawn ones stay throughout.
+  await tap(hand, page, "d5");
+  await drag(hand, page, "h2", "h4");
+  expect(await guardArrows(page)).toEqual([]);
+  expect(await arrows(page)).toEqual(["a2a4", "h2h4"]);
+  // A drag that comes back to where it began is no tap.
+  await hand.down(await centre(page, "d5"));
+  await hand.move(await centre(page, "d3"));
+  await hand.move(await centre(page, "d5"));
+  await hand.up();
+  expect(await guardArrows(page)).toEqual([]);
+  // A square nothing guards is still outlined.
+  await tap(hand, page, "a8");
+  await expect(page.locator('[data-guarding="a8"]')).toHaveCount(1);
+});
+
+test("AC-5.14: selecting a square or a move removes the guards", async ({ page }) => {
+  await bothSides(page);
+  const guardsOf = async (square: Square) => {
+    await button(page, "Arrows").click();
+    await tap(hand, page, square);
+    await button(page, "Arrows").click();
+  };
+  await guardsOf("f3");
+  // The same square, as to move its piece, keeps them. Another one does not.
+  await tap(hand, page, "f3");
+  expect(await guardArrows(page)).toHaveLength(3);
+  await tap(hand, page, "g1");
+  expect(await guardArrows(page)).toEqual([]);
+  await guardsOf("f3");
+  await drag(hand, page, "e2", "e4");
+  expect(await guardArrows(page)).toEqual([]);
+  await expect(page.locator("[data-guarding]")).toHaveCount(0);
+});
+
+test("AC-5.14: the right button shows them too, also in a replay", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, "a finger has no right button");
+  await bothSides(page);
+  await playAll(page, "e2e4 e7e6");
+  await button(page, "Restart").click();
+  await button(page, "Replay").click();
+  await button(page, "To the end").click();
+  const d5 = await centre(page, "d5");
+  await page.mouse.click(d5.x, d5.y, { button: "right" });
+  expect(await guardArrows(page)).toEqual([`e4d5 ${yours}`, `e6d5 ${theirs}`]);
+  await button(page, "One move back").click();
+  expect(await guardArrows(page)).toEqual([]);
 });

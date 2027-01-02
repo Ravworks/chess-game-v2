@@ -4,6 +4,7 @@ import type { Colour } from "../game/index.ts";
 import {
   type Game,
   guarded,
+  guards,
   type Move,
   movesFrom,
   newGame,
@@ -100,8 +101,8 @@ export function createBoard(
   let press: Press | null = null;
   /** Whether a drag draws an arrow, with a finger or the left button too. */
   let arrowsOn = false;
-  /** An arrow that is being drawn. */
-  let drawing: { pointerId: number; from: Square } | null = null;
+  /** An arrow that is being drawn. `dragged` once it has left its square. */
+  let drawing: { pointerId: number; from: Square; dragged: boolean } | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
   let promoting: { from: Square; to: Square; dragged: boolean } | null = null;
 
@@ -409,6 +410,25 @@ export function createBoard(
     element.style.transform = translate(x - 0.5, y - 0.5);
   }
 
+  /** Shows what guards this square, or nothing if it was shown already. */
+  function showGuards(square: Square): void {
+    if (arrows.guarding === square) {
+      arrows.unguard();
+      return;
+    }
+    // In the colours of "Squares": yours is the side at the bottom.
+    const { yours, theirs } = settings.highlights;
+    arrows.guard(
+      square,
+      (["w", "b"] as const).flatMap((colour) =>
+        guards(game, square, colour).map((from) => ({
+          from,
+          color: colour === bottom ? yours : theirs,
+        })),
+      ),
+    );
+  }
+
   function stopArrow(): void {
     drawing = null;
     arrows.preview("a1", null);
@@ -434,7 +454,7 @@ export function createBoard(
     if (right || arrowsOn) {
       if (promoting) return callOff();
       board.setPointerCapture(event.pointerId);
-      drawing = { pointerId: event.pointerId, from: square };
+      drawing = { pointerId: event.pointerId, from: square, dragged: false };
       return;
     }
     if (promoting) {
@@ -446,6 +466,8 @@ export function createBoard(
       } else callOff();
       return;
     }
+    // Selecting another square lets go of the guards that are shown.
+    if (square !== arrows.guarding) arrows.unguard();
     board.setPointerCapture(event.pointerId);
     press = {
       pointerId: event.pointerId,
@@ -460,7 +482,9 @@ export function createBoard(
   board.addEventListener("pointermove", (event) => {
     if (drawing && event.pointerId === drawing.pointerId) {
       if (event.buttons === 0) return stopArrow();
-      arrows.preview(drawing.from, squareAt(event));
+      const over = squareAt(event);
+      if (over !== drawing.from) drawing.dragged = true;
+      arrows.preview(drawing.from, over);
       return;
     }
     if (!press || event.pointerId !== press.pointerId) return;
@@ -481,10 +505,13 @@ export function createBoard(
 
   board.addEventListener("pointerup", (event) => {
     if (drawing && event.pointerId === drawing.pointerId) {
-      const { from } = drawing;
+      const { from, dragged } = drawing;
       const to = squareAt(event);
       stopArrow();
-      if (to && to !== from) arrows.toggle(from, to);
+      if (to && to !== from) {
+        arrows.unguard();
+        arrows.toggle(from, to);
+      } else if (to && !dragged) showGuards(to);
       return;
     }
     if (!press || event.pointerId !== press.pointerId) return;

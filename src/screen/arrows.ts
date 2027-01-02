@@ -20,6 +20,14 @@ export function createArrows(corner: (square: Square) => Point): {
   element: SVGGElement;
   /** Draws the arrow, or removes it if it is there. */
   toggle(from: Square, to: Square): void;
+  /**
+   * Shows an arrow from each guard to this square, and outlines it, until `unguard`.
+   * They are apart from the arrows you draw.
+   */
+  guard(square: Square, guards: readonly { from: Square; color: string }[]): void;
+  unguard(): void;
+  /** The square whose guards are shown. */
+  readonly guarding: Square | null;
   /** Shows the arrow that is being drawn, or none with null. */
   preview(from: Square, to: Square | null): void;
   clear(): void;
@@ -27,13 +35,25 @@ export function createArrows(corner: (square: Square) => Point): {
   const element = svgElement("g", { class: "arrows", "aria-hidden": "true" });
   const drawn = svgElement("g", {});
   const coming = svgElement("g", {});
-  element.append(drawn, coming);
+  const guards = svgElement("g", {});
+  element.append(guards, drawn, coming);
+  let guarding: Square | null = null;
 
-  function arrow(from: Square, to: Square, name: string): SVGPathElement {
+  function unguard(): void {
+    guarding = null;
+    guards.replaceChildren();
+  }
+
+  function arrow(
+    from: Square,
+    to: Square,
+    name: string,
+    color: string = settings.arrows.color,
+  ): SVGPathElement {
     return svgElement("path", {
       [name]: `${from}${to}`,
       d: outline(corner(from), corner(to)),
-      fill: settings.arrows.color,
+      fill: color,
       "fill-opacity": `${settings.arrows.opacity}`,
     });
   }
@@ -50,7 +70,31 @@ export function createArrows(corner: (square: Square) => Point): {
         ...(to && to !== from ? [arrow(from, to, "data-preview")] : []),
       );
     },
+    guard(square, from) {
+      unguard();
+      guarding = square;
+      const { x, y } = corner(square);
+      const { outlineWidth, color } = settings.arrows;
+      guards.append(
+        svgElement("rect", {
+          "data-guarding": square,
+          x: `${x + outlineWidth / 2}`,
+          y: `${y + outlineWidth / 2}`,
+          width: `${1 - outlineWidth}`,
+          height: `${1 - outlineWidth}`,
+          fill: "none",
+          stroke: color,
+          "stroke-width": `${outlineWidth}`,
+        }),
+        ...from.map((one) => arrow(one.from, square, "data-guard", one.color)),
+      );
+    },
+    unguard,
+    get guarding() {
+      return guarding;
+    },
     clear() {
+      unguard();
       drawn.replaceChildren();
       coming.replaceChildren();
     },

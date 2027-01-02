@@ -32,7 +32,8 @@ One player who knows chess, on a desktop or a phone.
 - You against a bot with either colour, and bot against bot with a pace control
 - Move list, undo and restart. Undo against a bot takes back its move and yours.
 - Arrows you draw on the board to plan moves, by mouse or touch. They are only for
-  yourself, and disappear when a move is played.
+  yourself, and disappear when a move is played. A right-click on a square, or a tap in
+  arrows mode, shows arrows from the pieces that guard it.
 - Scrolling through a replay of the last game, also one of bot against bot
 - Simple sounds
 - A button that tints the squares each side guards
