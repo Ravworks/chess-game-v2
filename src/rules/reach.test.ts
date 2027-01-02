@@ -18,7 +18,7 @@ function playAll(moves: string, start: Game = newGame()): Game {
 const list = (squares: ReadonlySet<Square>) => [...squares].sort().join(" ");
 
 describe("the squares a side can move to or guards", () => {
-  test("AC-5.2: at the start, each side has its first three rows, and no king", () => {
+  test("AC-5.2: at the start, each side has four rows, but for the corners and the king", () => {
     const rows = (numbers: string) =>
       [..."abcdefgh"].flatMap((file) => [...numbers].map((rank) => `${file}${rank}`));
     // The rooks' corners are guarded by nothing.
@@ -41,7 +41,7 @@ describe("the squares a side can move to or guards", () => {
     expect(list(squares)).toBe("c3 d3 d4 e3 g1 g2 h2");
   });
 
-  test("AC-5.3: a pinned piece still guards, and cannot move elsewhere", () => {
+  test("AC-5.3: a pinned piece still guards", () => {
     // The knight on e2 is pinned by the rook on e8.
     const game = newGame("k3r3/8/8/8/8/8/4N3/4K3 w - - 0 1");
     const squares = reach(game, "w");
@@ -63,7 +63,7 @@ describe("the squares a side can move to or guards", () => {
     expect(black).toContain("a6"); // the knight on b8 still guards it
   });
 
-  test("AC-5.3: castling counts the king's square", () => {
+  test("AC-5.3: the square a castling king goes to is one", () => {
     const squares = reach(newGame("4k3/8/8/8/8/8/8/4K2R w K - 0 1"), "w");
     expect(squares).toContain("g1");
   });
