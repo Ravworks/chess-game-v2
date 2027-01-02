@@ -56,6 +56,8 @@ export const settings = {
   sounds: {
     volume: 0.2,
     notes: {
+      // Every button, and its key (D-19): short, and much softer than a move.
+      press: [{ at: 0, ms: 35, frequency: 330, loud: 0.25 }],
       move: [{ at: 0, ms: 80, frequency: 220 }],
       // Higher and louder than a move, so that a take is noticed.
       capture: [

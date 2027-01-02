@@ -13,6 +13,9 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-19 (screen)** The sounds are made in the browser, as plain tones: a capture higher
+  and louder than a move, and a soft tick for every button. Why: the human chose Tones.
+  Not: chimes, or wood, made or recorded, which the human heard. Reconsider if: asked.
 - **D-18 (screen)** Pieces glide softly in 0.28 s, and a taken piece fades meanwhile. Why:
   the human chose this, as "Soft". Not: a quicker slide or a lift with a shadow, which the
   human tried. Reconsider if: the human asks for it.

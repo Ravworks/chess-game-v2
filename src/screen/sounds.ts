@@ -4,9 +4,18 @@ import { settings } from "../settings.ts";
 
 export type Sound = keyof typeof settings.sounds.notes;
 
-export function createSounds(): { unlock(): void; play(sound: Sound): void } {
+export function createSounds(): {
+  unlock(): void;
+  play(sound: Sound): void;
+  /** How many sounds have been asked for, to tell whether a press made one. */
+  readonly asked: number;
+} {
   let context: AudioContext | null = null;
+  let asked = 0;
   return {
+    get asked() {
+      return asked;
+    },
     /** Browsers allow sound only after a click or tap, so call this on each one. */
     unlock() {
       try {
@@ -20,6 +29,7 @@ export function createSounds(): { unlock(): void; play(sound: Sound): void } {
       }
     },
     play(sound) {
+      asked++;
       if (!context) return;
       try {
         for (const note of settings.sounds.notes[sound]) {

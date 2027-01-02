@@ -88,7 +88,10 @@ export function createReplay(
     // With these held, the key is the browser's, such as Back or to the page's end.
     if (!record || !pressed || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    go(pressed.to(step));
+    // The key presses its button. Held down, it steps on without a sound for each step.
+    const one = buttons[STEPS.indexOf(pressed)]?.one;
+    if (event.repeat) go(pressed.to(step));
+    else one?.click();
   });
 
   board.addEventListener("wheel", (event) => {

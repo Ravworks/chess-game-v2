@@ -47,6 +47,7 @@ test("AC-2.11: a move, a capture and a check sound different", async ({ page }) 
     0,
   );
   await bothSides(page);
+  await heard(page); // the buttons that started the game
   await tap(hand, page, "e2");
   expect(await heard(page)).toEqual([]); // choosing a piece is silent
   await tap(hand, page, "e4");
@@ -64,7 +65,7 @@ test("AC-2.11: a move, a capture and a check sound different", async ({ page }) 
   );
   expect(running).toEqual(["running"]);
   const all = Object.values(settings.sounds.notes).map((sound) => JSON.stringify(sound));
-  expect(new Set(all).size).toBe(4);
+  expect(new Set(all).size).toBe(5); // the four of the game, and a press
 });
 
 test("AC-2.11: the end of the game has its own sound", async ({ page }) => {
@@ -121,4 +122,45 @@ test("AC-6.8: a capture is louder, higher and longer than a move", () => {
   const length = (notes: readonly { at: number; ms: number }[]) =>
     Math.max(...notes.map((note) => note.at + note.ms));
   expect(length(capture)).toBeGreaterThan(2 * length(move));
+});
+
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+test("AC-6.13: a button and its key give a short, soft sound", async ({ page }) => {
+  const { move, press } = settings.sounds.notes;
+  expect(press).toHaveLength(1);
+  expect(press[0].loud).toBeLessThanOrEqual(0.3);
+  expect(press[0].ms).toBeLessThan(move[0].ms / 2);
+  await button(page, "Squares").click();
+  expect(await heard(page)).toEqual(notes("press"));
+  await page.keyboard.press("s");
+  expect(await heard(page)).toEqual(notes("press"));
+  // A button that is off does nothing, and is silent, as its key is.
+  await page.keyboard.press("u");
+  expect(await heard(page)).toEqual([]);
+});
+
+test("AC-6.13: a replay never gives two sounds at once, and its slider none of its own", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await playAll(page, "e2e4 e7e5");
+  await button(page, "Restart").click();
+  await button(page, "Replay").click();
+  await heard(page);
+  // A step on sounds as the move does, and a step back as a button.
+  await button(page, "One move on").click();
+  expect(await heard(page)).toEqual(notes("move"));
+  await button(page, "One move back").click();
+  expect(await heard(page)).toEqual(notes("press"));
+  await page.keyboard.press("ArrowRight");
+  expect(await heard(page)).toEqual(notes("move"));
+  await page.keyboard.press("ArrowLeft");
+  expect(await heard(page)).toEqual(notes("press"));
+  // Dragging back makes no sound at all.
+  await page.getByRole("slider").fill("2");
+  await heard(page);
+  await page.getByRole("slider").fill("0");
+  expect(await heard(page)).toEqual([]);
 });

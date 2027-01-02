@@ -70,6 +70,17 @@ export function showScreen(parent: HTMLElement): void {
   }
 
   answerPresses();
+  // A button sounds when it is pressed, also by its key, unless the press itself made
+  // a sound, as a step on in a replay does.
+  let askedBefore = 0;
+  const noted = () => {
+    askedBefore = sounds.asked;
+  };
+  document.addEventListener("click", noted, { capture: true });
+  document.addEventListener("click", (event) => {
+    const onButton = (event.target as Element).closest("button");
+    if (onButton && sounds.asked === askedBefore) sounds.play("press");
+  });
 
   const panel = createPanel();
   const moves = createMoves((step) => replay.go(step));
