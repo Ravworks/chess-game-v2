@@ -39,8 +39,8 @@ async function playAll(page: Page, moves: string) {
 const heard = (page: Page) =>
   page.evaluate(() => (window as unknown as { heard: number[] }).heard.splice(0));
 
-const notes = (sound: keyof typeof settings.sounds.sets.tones.notes) =>
-  settings.sounds.sets.tones.notes[sound].map((note) => note.frequency);
+const notes = (sound: keyof typeof settings.sounds.notes) =>
+  settings.sounds.notes[sound].map((note) => note.frequency);
 
 test("AC-2.11: a move, a capture and a check sound different", async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { made: [] }).made.length)).toBe(
@@ -63,9 +63,7 @@ test("AC-2.11: a move, a capture and a check sound different", async ({ page }) 
     (window as unknown as { made: AudioContext[] }).made.map((one) => one.state),
   );
   expect(running).toEqual(["running"]);
-  const all = Object.values(settings.sounds.sets.tones.notes).map((sound) =>
-    JSON.stringify(sound),
-  );
+  const all = Object.values(settings.sounds.notes).map((sound) => JSON.stringify(sound));
   expect(new Set(all).size).toBe(4);
 });
 
@@ -113,42 +111,8 @@ test("AC-2.11: the game works without sound", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-const { sets } = settings.sounds;
-
-test("AC-6.8: each set has four sounds of its own, unlike the other sets", () => {
-  const all = Object.values(sets).flatMap(({ wave, click, notes }) =>
-    Object.values(notes).map((sound) => JSON.stringify([wave, click, sound])),
-  );
-  expect(all).toHaveLength(8);
-  expect(new Set(all).size).toBe(8);
-});
-
-/** The tones of a sound of this set. */
-const tones = (set: keyof typeof sets, sound: keyof typeof sets.tones.notes) =>
-  sets[set].notes[sound].map((note) => note.frequency);
-
-test("AC-6.8: a chosen set is heard at once, and then in the game", async ({ page }) => {
-  await bothSides(page);
-  await page.getByRole("button", { name: "Options" }).click();
-  for (const [set, name] of [
-    ["wood", "Wood"],
-    ["tones", "Tones"],
-  ] as const) {
-    await heard(page);
-    await page.getByRole("button", { name }).click();
-    expect(await heard(page)).toEqual(
-      (["move", "capture", "check", "end"] as const).flatMap((one) => tones(set, one)),
-    );
-  }
-  await page.getByRole("button", { name: "Wood" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
-  await heard(page);
-  await playAll(page, "e2e4");
-  expect(await heard(page)).toEqual(tones("wood", "move"));
-});
-
-test("a capture in Tones is louder, higher and longer than a move", () => {
-  const { move, capture } = sets.tones.notes;
+test("AC-6.8: a capture is louder, higher and longer than a move", () => {
+  const { move, capture } = settings.sounds.notes;
   const highest = Math.max(...move.map((note) => note.frequency));
   for (const note of capture) {
     expect(note.frequency).toBeGreaterThan(highest);

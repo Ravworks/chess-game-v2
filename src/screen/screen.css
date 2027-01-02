@@ -117,7 +117,7 @@ body {
 .controls button,
 .replay button,
 .watch button,
-:is(.setup, .options) button {
+.setup button {
   font: inherit;
   min-height: 40px;
   padding: 0 16px;
@@ -134,24 +134,15 @@ body {
   font-size: 14px;
 }
 
-/* Five buttons in one row, also on a narrow phone. */
+/* Four buttons in one row, also on a narrow phone. */
 .controls {
-  gap: 4px;
-  flex-wrap: nowrap;
+  gap: 6px;
 }
 
 .controls button,
 .replay button {
   padding: 0 10px;
   font-size: 15px;
-}
-
-/* Small enough for one row also in a wide system font, and never a second one. */
-.controls button {
-  min-width: 0;
-  padding: 0 4px;
-  font-size: 13px;
-  white-space: nowrap;
 }
 
 /* On its own row above the buttons. */
@@ -210,14 +201,14 @@ body {
   cursor: default;
 }
 
-:is(.setup, .options) {
+.setup {
   display: flex;
   flex-direction: column;
   gap: 3px;
   font-size: 15px;
 }
 
-:is(.setup, .options) label {
+.setup label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -225,24 +216,17 @@ body {
   cursor: pointer;
 }
 
-:is(.setup, .options) input {
+.setup input {
   width: 16px;
   height: 16px;
   margin: 0;
   accent-color: var(--chosen);
 }
 
-:is(.setup, .options) .credit {
+.setup .credit {
   margin: 0;
   font-size: 11px;
   line-height: 14px;
-  text-align: center;
-  opacity: 0.7;
-}
-
-.options .hint {
-  margin: 0;
-  font-size: 13px;
   text-align: center;
   opacity: 0.7;
 }
@@ -255,8 +239,7 @@ body {
 }
 
 .choices,
-.actions,
-.done {
+.actions {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -266,22 +249,20 @@ body {
   width: 3.6em;
 }
 
-:is(.setup, .options) .choices button,
-.setup .actions button,
-.options .done button {
+.setup .choices button,
+.setup .actions button {
   min-height: 34px;
   padding: 0 10px;
 }
 
-.actions,
-.done {
+.actions {
   justify-content: center;
   gap: 8px;
 }
 
 .top button[aria-pressed="true"],
 .speeds button[aria-pressed="true"],
-:is(.setup, .options) button[aria-pressed="true"] {
+.setup button[aria-pressed="true"] {
   background: var(--chosen);
   border-color: var(--chosen);
   color: var(--on-chosen);
@@ -360,8 +341,7 @@ body {
 .watch[hidden],
 .controls[hidden],
 .replay[hidden],
-:is(.setup, .options)[hidden],
-.moves[hidden],
+.setup[hidden],
 .details[hidden],
 .panel[hidden] {
   display: none;
@@ -385,8 +365,7 @@ body {
 @media (orientation: landscape) {
   /* The column beside the board is narrower than a phone. */
   .game .controls button {
-    padding: 0 3px;
-    font-size: 12px;
+    padding: 0 8px;
   }
 
   .game {

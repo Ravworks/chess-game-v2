@@ -1,5 +1,5 @@
 // All values to tune, in one place. The human chose the board and the pieces (D-16,
-// D-17), and the way of moving (D-18). The sounds are still to be chosen (D-1).
+// D-17), the way of moving (D-18) and the sounds (D-19).
 export const settings = {
   colors: {
     background: "#262522", // around the board
@@ -51,58 +51,26 @@ export const settings = {
     captures: 3, // at most this many half moves of taking and check after those
     sliceMs: 40, // how long it thinks before the screen gets a turn
   },
-  // The sound sets to compare in "Options" (D-1). The first one is used at first. Each
-  // sound is a few notes: when it starts and how long it rings, in milliseconds, and how
-  // high it is. A note is a tone of this `wave`, and for a knock also a short `click` of
-  // noise. `loud` makes a note louder than the others.
+  // The sounds (D-19). Each is a few notes: when it starts and how long it rings, in
+  // milliseconds, and how high it is. `loud` makes a note louder than the others.
   sounds: {
     volume: 0.2,
-    previewGapMs: 600, // between the four sounds that "Options" plays of a set
-    sets: {
-      tones: {
-        name: "Tones",
-        wave: "triangle",
-        click: null,
-        notes: {
-          move: [{ at: 0, ms: 80, frequency: 220 }],
-          // Higher and louder than a move, so that a take is noticed.
-          capture: [
-            { at: 0, ms: 70, frequency: 440, loud: 1.8 },
-            { at: 65, ms: 180, frequency: 294, loud: 1.8 },
-          ],
-          check: [
-            { at: 0, ms: 110, frequency: 587 },
-            { at: 110, ms: 180, frequency: 784 },
-          ],
-          end: [
-            { at: 0, ms: 220, frequency: 523 },
-            { at: 170, ms: 220, frequency: 392 },
-            { at: 340, ms: 450, frequency: 262 },
-          ],
-        },
-      },
-      wood: {
-        name: "Wood",
-        wave: "sine",
-        // Its pitch is this many times the note's, and `sharp` narrows it.
-        click: { ms: 25, ratio: 5, sharp: 1.5, volume: 2.5 },
-        notes: {
-          move: [{ at: 0, ms: 70, frequency: 190 }],
-          capture: [
-            { at: 0, ms: 50, frequency: 300 },
-            { at: 45, ms: 90, frequency: 140 },
-          ],
-          check: [
-            { at: 0, ms: 70, frequency: 420 },
-            { at: 120, ms: 90, frequency: 420 },
-          ],
-          end: [
-            { at: 0, ms: 90, frequency: 260 },
-            { at: 180, ms: 90, frequency: 210 },
-            { at: 420, ms: 180, frequency: 150 },
-          ],
-        },
-      },
+    notes: {
+      move: [{ at: 0, ms: 80, frequency: 220 }],
+      // Higher and louder than a move, so that a take is noticed.
+      capture: [
+        { at: 0, ms: 70, frequency: 440, loud: 1.8 },
+        { at: 65, ms: 180, frequency: 294, loud: 1.8 },
+      ],
+      check: [
+        { at: 0, ms: 110, frequency: 587 },
+        { at: 110, ms: 180, frequency: 784 },
+      ],
+      end: [
+        { at: 0, ms: 220, frequency: 523 },
+        { at: 170, ms: 220, frequency: 392 },
+        { at: 340, ms: 450, frequency: 262 },
+      ],
     },
   },
   coordinates: {

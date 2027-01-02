@@ -12,7 +12,6 @@ import { pressKeys } from "./keys.ts";
 import "./screen.css";
 import { button } from "./button.ts";
 import { createMoves } from "./moves.ts";
-import { createOptions } from "./options.ts";
 import { createPanel, numbered } from "./panel.ts";
 import { answerPresses } from "./press.ts";
 import { createReplay, type View } from "./replay.ts";
@@ -83,7 +82,7 @@ export function showScreen(parent: HTMLElement): void {
       thinking ?? undefined,
       watching && state.paused,
     );
-    watch.hidden = !watching || !setup.element.hidden || !options.element.hidden;
+    watch.hidden = !watching || !setup.element.hidden;
     play.textContent = state.paused ? "Play" : "Pause";
     play.title = `${play.textContent} (Space)`;
     play.disabled = Boolean(game.ending);
@@ -160,29 +159,6 @@ export function showScreen(parent: HTMLElement): void {
   });
   draw.setAttribute("aria-pressed", "false");
 
-  const options = createOptions(
-    (set) => {
-      sounds.use(set);
-      sounds.preview();
-    },
-    () => {
-      closeOptions();
-      if (!wasPaused) match.resume();
-      show(match.state);
-    },
-  );
-  const tune = button("Options", () => {
-    stopForAWhile();
-    options.element.hidden = false;
-    moves.element.hidden = true;
-  });
-  function closeOptions(): void {
-    options.element.hidden = true;
-    moves.element.hidden = false;
-    panel.element.hidden = false;
-    controls.hidden = false;
-  }
-
   const setup = createSetup(
     (chosen) => {
       closeSetup();
@@ -194,9 +170,9 @@ export function showScreen(parent: HTMLElement): void {
       show(match.state);
     },
   );
-  /** Whether leaving "New game" or "Options" leaves the bots paused, as they were. */
+  /** Whether "Back" leaves the bots paused, as they were. */
   let wasPaused = false;
-  /** Bots wait, and the game stays as it is, while something else takes its place. */
+  /** Bots wait, and the game stays as it is, until "Start" or "Back". */
   function stopForAWhile(): void {
     wasPaused = match.state.paused;
     match.pause();
@@ -219,7 +195,7 @@ export function showScreen(parent: HTMLElement): void {
 
   const controls = document.createElement("div");
   controls.className = "controls";
-  controls.append(open, undo, restart, last, tune);
+  controls.append(open, undo, restart, last);
 
   // Only between two bots: pause, and how fast they play.
   const play = button("Pause", () =>
@@ -259,7 +235,6 @@ export function showScreen(parent: HTMLElement): void {
     moves.element,
     panel.element,
     setup.element,
-    options.element,
     controls,
     replay.element,
     watch,
