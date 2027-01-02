@@ -164,3 +164,42 @@ test("AC-6.13: a replay never gives two sounds at once, and its slider none of i
   await page.getByRole("slider").fill("0");
   expect(await heard(page)).toEqual([]);
 });
+
+test("AC-6.13: every choice in New game ticks once", async ({ page }) => {
+  await button(page, "New game").click();
+  await heard(page);
+  // By the words beside the dot and by the dot itself, also on the one already chosen.
+  for (const name of ["Move both sides yourself", "Watch two bots"]) {
+    await page.getByText(name).click();
+    expect(await heard(page)).toEqual(notes("press"));
+  }
+  await page.getByRole("radio", { name: "Play against a bot" }).click();
+  expect(await heard(page)).toEqual(notes("press"));
+  await page.getByRole("radio", { name: "Play against a bot" }).click();
+  expect(await heard(page)).toEqual(notes("press"));
+  for (const group of ["Bot", "Colour"]) {
+    for (const one of await page
+      .getByRole("group", { name: group })
+      .getByRole("button")
+      .all()) {
+      await one.click();
+      expect(await heard(page)).toEqual(notes("press"));
+    }
+  }
+});
+
+test("AC-6.13: a move tapped in the list ticks in a replay, and only there", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await playAll(page, "e2e4 e7e5 g1f3");
+  await heard(page);
+  const move = (ply: number) => page.locator(`.moves [data-ply="${ply}"]`);
+  await move(1).click(); // nothing happens in a game
+  expect(await heard(page)).toEqual([]);
+  await button(page, "Restart").click();
+  await button(page, "Replay").click();
+  await heard(page);
+  await move(3).click();
+  expect(await heard(page)).toEqual(notes("press"));
+});
