@@ -13,6 +13,12 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-11 (bots)** A bot's move may now and then take more than 1 second, if moves are
+  generally clearly below it. Why: the human accepts this. Not: every move within 1
+  second, which needs a weaker Planner or a faster search. Reconsider if: the human waits.
+- **D-10 (screen)** A bot's options are a list with a bar for each score, 5 long, and the
+  best 3 are numbered on the board. Why: the human chose this. Not: a plain list, or only
+  one of the two. Reconsider if: the human wants a longer list, which then scrolls.
 - **D-9 (all)** `scripts/verify` stops a check after 3 minutes, and the test of random
   games plays 50 while building and 1,000 on GitHub. Why: the human asked for it. Not:
   all 1,000 every time. Reconsider if: the human asks for it.

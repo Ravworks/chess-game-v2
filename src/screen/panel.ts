@@ -1,10 +1,8 @@
 // The best moves the bot saw, with their scores.
 import type { Match } from "../game/index.ts";
 import { notation, type Square } from "../rules/index.ts";
-import type { settings } from "../settings.ts";
+import { settings } from "../settings.ts";
 import { OPPONENTS, SCORES, scoreText } from "./status.ts";
-
-export type PanelStyle = typeof settings.panelStyle;
 
 /**
  * How long each score's bar is, from 0 to 1. Chances are compared with the largest one.
@@ -21,11 +19,11 @@ export function barLengths(scores: readonly number[], chances: boolean): number[
   });
 }
 
-/** The numbers of the options on the squares they go to, such as "1 3". */
+/** The numbers of the best options on the squares they go to, such as "1 3". */
 export function numbered({ choice, thinking }: Match): Map<Square, string> {
   const numbers = new Map<Square, string>();
   if (thinking) return numbers;
-  choice?.options.forEach(({ move }, i) => {
+  choice?.options.slice(0, settings.boardOptions).forEach(({ move }, i) => {
     const before = numbers.get(move.to);
     numbers.set(move.to, before ? `${before} ${i + 1}` : `${i + 1}`);
   });
@@ -34,7 +32,7 @@ export function numbered({ choice, thinking }: Match): Map<Square, string> {
 
 export function createPanel(): {
   element: HTMLElement;
-  show(match: Match, style: PanelStyle): void;
+  show(match: Match): void;
 } {
   const element = document.createElement("section");
   element.className = "panel";
@@ -52,8 +50,7 @@ export function createPanel(): {
 
   return {
     element,
-    show({ opponent, choice }, style) {
-      element.dataset.style = style;
+    show({ opponent, choice }) {
       if (opponent === "self") {
         heading.textContent = "You move both sides";
         list.replaceChildren();
@@ -73,16 +70,14 @@ export function createPanel(): {
       const rows = choice.options.map(({ move, score }, i) => {
         const row = document.createElement("li");
         if (move === choice.move) row.setAttribute("aria-current", "true");
-        if (style === "board") row.append(span("number", `${i + 1}`));
+        // The same number as on the board. The rows after those have none.
+        row.append(span("number", i < settings.boardOptions ? `${i + 1}` : ""));
         row.append(span("move", notation(choice.from, move)));
-        if (style === "bars") {
-          const track = span("track", "");
-          const bar = span("bar", "");
-          bar.style.width = `${Math.round((lengths[i] as number) * 100)}%`;
-          track.append(bar);
-          row.append(track);
-        }
-        row.append(span("score", scoreText(opponent, score)));
+        const track = span("track", "");
+        const bar = span("bar", "");
+        bar.style.width = `${Math.round((lengths[i] as number) * 100)}%`;
+        track.append(bar);
+        row.append(track, span("score", scoreText(opponent, score)));
         return row;
       });
       list.replaceChildren(...rows);

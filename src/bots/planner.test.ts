@@ -169,7 +169,7 @@ describe("Planner", () => {
     const played = new Set<string>();
     for (let seed = 0; seed < 12; seed++) {
       const choice = await choose("planner", newGame(), seeded(seed));
-      expect(choice.options.map((one) => one.score)).toEqual([0, 0, 0]);
+      expect(choice.options.map((one) => one.score)).toEqual([0, 0, 0, 0, 0]);
       played.add(`${choice.move.from}${choice.move.to}`);
     }
     expect(played.size).toBeGreaterThan(4);

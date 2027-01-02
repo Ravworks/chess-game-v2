@@ -27,9 +27,9 @@ describe("Random", () => {
   test("AC-3.4, AC-3.7: its score is the chance of the move", async () => {
     const game = newGame();
     const { move, options } = await choose("random", game, seeded(1));
-    expect(options.map((one) => one.score)).toEqual([0.05, 0.05, 0.05]);
+    expect(options.map((one) => one.score)).toEqual([0.05, 0.05, 0.05, 0.05, 0.05]);
     expect(options[0]?.move).toBe(move);
-    expect(new Set(options.map((one) => one.move)).size).toBe(3);
+    expect(new Set(options.map((one) => one.move)).size).toBe(5);
   });
 });
 
@@ -37,7 +37,13 @@ describe("Greedy", () => {
   test("AC-3.5: takes the most valuable piece, and scores what it takes", async () => {
     // The pawn can take the queen or a knight, and the rook can take a pawn.
     const fen = "7k/8/8/2q1n3/3P4/8/p7/R6K w - - 0 1";
-    expect(await written("greedy", fen)).toEqual(["dxc5 9", "dxe5 3", "Rxa2 1"]);
+    const options = await written("greedy", fen);
+    expect(options.slice(0, 3)).toEqual(["dxc5 9", "dxe5 3", "Rxa2 1"]);
+    // Two moves that take nothing fill the list.
+    expect(options.slice(3)).toEqual([
+      expect.stringMatching(/ 0$/),
+      expect.stringMatching(/ 0$/),
+    ]);
   });
 
   test("AC-3.5: looks no further than the piece it takes", async () => {
@@ -51,7 +57,7 @@ describe("Greedy", () => {
     const played = new Set<string>();
     for (let seed = 0; seed < 100; seed++) {
       const { move, options } = await choose("greedy", game, seeded(seed));
-      expect(options.map((one) => one.score)).toEqual([0, 0, 0]);
+      expect(options.map((one) => one.score)).toEqual([0, 0, 0, 0, 0]);
       expect(options[0]?.move).toBe(move);
       played.add(`${move.from}${move.to}`);
     }

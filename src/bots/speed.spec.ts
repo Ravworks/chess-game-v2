@@ -33,7 +33,13 @@ async function bundle(): Promise<string> {
   return result[0]?.output[0].code as string;
 }
 
-test("AC-3.9: Planner moves within 1 second in busy positions on a slow machine", async ({
+// A move may now and then take more than 1 second, if moves are generally clearly below
+// it (D-11). So the typical move has a limit, and a single one only a generous one, which
+// catches a real problem and not a slow moment of the machine.
+const TYPICAL = 750;
+const SLOWEST = 2500;
+
+test("AC-3.9: Planner generally moves in well under 1 second on a slow machine", async ({
   page,
 }, info) => {
   await page.addScriptTag({ content: await bundle() });
@@ -60,6 +66,10 @@ test("AC-3.9: Planner moves within 1 second in busy positions on a slow machine"
     return { times, gap: Math.round(gap) };
   }, BUSY);
   console.log(`${info.project.name}: ${times.join(" ")} ms, longest pause ${gap} ms`);
-  expect(Math.max(...times)).toBeLessThan(1000);
+  const typical = [...times].sort((a, b) => a - b)[
+    Math.floor(times.length / 2)
+  ] as number;
+  expect(typical).toBeLessThan(TYPICAL);
+  expect(Math.max(...times)).toBeLessThan(SLOWEST);
   expect(gap).toBeLessThan(500);
 });

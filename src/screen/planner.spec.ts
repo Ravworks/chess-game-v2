@@ -15,7 +15,7 @@ test("AC-3.3, AC-3.6: Planner answers and shows what it expects", async ({
   await expect(page.locator(".panel h2")).toHaveText(
     "Planner: points it expects to be ahead",
   );
-  await expect(page.locator(".panel li")).toHaveCount(3);
+  await expect(page.locator(".panel li")).toHaveCount(5);
   await page.screenshot({
     path: `artifacts/screenshots/${info.project.name}-planner.png`,
     animations: "disabled",
