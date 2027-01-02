@@ -1,5 +1,5 @@
 // All values to tune, in one place. The human chose the board and the pieces (D-16,
-// D-17). The way of moving and the sounds are still to be chosen (D-1).
+// D-17), and the way of moving (D-18). The sounds are still to be chosen (D-1).
 export const settings = {
   colors: {
     background: "#262522", // around the board
@@ -53,8 +53,8 @@ export const settings = {
   },
   // The sound sets to compare in "Options" (D-1). The first one is used at first. Each
   // sound is a few notes: when it starts and how long it rings, in milliseconds, and how
-  // high it is. A note is a tone of this `wave`, with `partials` above it (how many times
-  // as high, and how loud), and for a knock also a short `click` of noise.
+  // high it is. A note is a tone of this `wave`, and for a knock also a short `click` of
+  // noise. `loud` makes a note louder than the others.
   sounds: {
     volume: 0.2,
     previewGapMs: 600, // between the four sounds that "Options" plays of a set
@@ -62,13 +62,13 @@ export const settings = {
       tones: {
         name: "Tones",
         wave: "triangle",
-        partials: [[1, 1]],
         click: null,
         notes: {
           move: [{ at: 0, ms: 80, frequency: 220 }],
+          // Higher and louder than a move, so that a take is noticed.
           capture: [
-            { at: 0, ms: 60, frequency: 160 },
-            { at: 55, ms: 100, frequency: 120 },
+            { at: 0, ms: 70, frequency: 440, loud: 1.8 },
+            { at: 65, ms: 180, frequency: 294, loud: 1.8 },
           ],
           check: [
             { at: 0, ms: 110, frequency: 587 },
@@ -84,7 +84,6 @@ export const settings = {
       wood: {
         name: "Wood",
         wave: "sine",
-        partials: [[1, 1]],
         // Its pitch is this many times the note's, and `sharp` narrows it.
         click: { ms: 25, ratio: 5, sharp: 1.5, volume: 2.5 },
         notes: {
@@ -101,31 +100,6 @@ export const settings = {
             { at: 0, ms: 90, frequency: 260 },
             { at: 180, ms: 90, frequency: 210 },
             { at: 420, ms: 180, frequency: 150 },
-          ],
-        },
-      },
-      chimes: {
-        name: "Chimes",
-        wave: "sine",
-        partials: [
-          [1, 1],
-          [2.76, 0.3],
-        ],
-        click: null,
-        notes: {
-          move: [{ at: 0, ms: 320, frequency: 660 }],
-          capture: [
-            { at: 0, ms: 260, frequency: 880 },
-            { at: 80, ms: 380, frequency: 554 },
-          ],
-          check: [
-            { at: 0, ms: 300, frequency: 988 },
-            { at: 130, ms: 500, frequency: 1319 },
-          ],
-          end: [
-            { at: 0, ms: 500, frequency: 784 },
-            { at: 180, ms: 500, frequency: 659 },
-            { at: 360, ms: 900, frequency: 523 },
           ],
         },
       },
@@ -147,20 +121,7 @@ export const settings = {
     { name: "Fast", ms: 400 },
   ],
   wheelStepPx: 50, // how far the wheel turns for one step of a replay
-  // The ways a piece can move, to compare in "Options" (D-1). The first one is used at
-  // first. `ms` is how long a piece travels, `fade` lets a taken piece fade away, and
-  // `lift` is how much a piece grows while it is held or travels (1 is not at all).
-  movements: {
-    quick: { name: "Quick", ms: 140, easing: "ease-out", fade: false, lift: 1 },
-    soft: {
-      name: "Soft",
-      ms: 280,
-      easing: "cubic-bezier(0.45, 0, 0.2, 1)",
-      fade: true,
-      lift: 1,
-    },
-    lift: { name: "Lift", ms: 250, easing: "ease-in-out", fade: true, lift: 1.22 },
-  },
-  settleMs: 130, // how long a lifted piece takes to come down after a drag
-  shadowOpacity: 0.28, // under a lifted piece
+  // How a piece moves after two clicks or taps, and a bot's (D-18): how long it travels
+  // and how it starts and stops. A taken piece fades away meanwhile.
+  movement: { ms: 280, easing: "cubic-bezier(0.45, 0, 0.2, 1)" },
 } as const;

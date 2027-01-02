@@ -161,10 +161,6 @@ export function showScreen(parent: HTMLElement): void {
   draw.setAttribute("aria-pressed", "false");
 
   const options = createOptions(
-    (movement) => {
-      board.move(movement);
-      board.preview();
-    },
     (set) => {
       sounds.use(set);
       sounds.preview();

@@ -119,22 +119,19 @@ test("AC-6.8: each set has four sounds of its own, unlike the other sets", () =>
   const all = Object.values(sets).flatMap(({ wave, click, notes }) =>
     Object.values(notes).map((sound) => JSON.stringify([wave, click, sound])),
   );
-  expect(all).toHaveLength(12);
-  expect(new Set(all).size).toBe(12);
+  expect(all).toHaveLength(8);
+  expect(new Set(all).size).toBe(8);
 });
 
-/** The tones of a sound of this set, with those above them. */
-const tones = (set: keyof typeof sets, sound: keyof typeof sets.tones.notes): number[] =>
-  sets[set].notes[sound].flatMap((note) =>
-    sets[set].partials.map(([times]) => Math.round(note.frequency * (times as number))),
-  );
+/** The tones of a sound of this set. */
+const tones = (set: keyof typeof sets, sound: keyof typeof sets.tones.notes) =>
+  sets[set].notes[sound].map((note) => note.frequency);
 
 test("AC-6.8: a chosen set is heard at once, and then in the game", async ({ page }) => {
   await bothSides(page);
   await page.getByRole("button", { name: "Options" }).click();
   for (const [set, name] of [
     ["wood", "Wood"],
-    ["chimes", "Chimes"],
     ["tones", "Tones"],
   ] as const) {
     await heard(page);
@@ -148,4 +145,16 @@ test("AC-6.8: a chosen set is heard at once, and then in the game", async ({ pag
   await heard(page);
   await playAll(page, "e2e4");
   expect(await heard(page)).toEqual(tones("wood", "move"));
+});
+
+test("a capture in Tones is louder, higher and longer than a move", () => {
+  const { move, capture } = sets.tones.notes;
+  const highest = Math.max(...move.map((note) => note.frequency));
+  for (const note of capture) {
+    expect(note.frequency).toBeGreaterThan(highest);
+    expect(note.loud).toBeGreaterThan(1);
+  }
+  const length = (notes: readonly { at: number; ms: number }[]) =>
+    Math.max(...notes.map((note) => note.at + note.ms));
+  expect(length(capture)).toBeGreaterThan(2 * length(move));
 });

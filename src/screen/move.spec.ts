@@ -295,7 +295,7 @@ test("a move by two taps slides briefly, and a drag does not", async ({ page }) 
   await expect.poll(started).toEqual([
     {
       at: "e5",
-      options: { duration: settings.movements.quick.ms, easing: "ease-out" },
+      options: { duration: settings.movement.ms, easing: settings.movement.easing },
     },
   ]);
 });

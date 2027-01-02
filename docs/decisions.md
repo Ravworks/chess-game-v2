@@ -13,6 +13,9 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-18 (screen)** Pieces glide softly in 0.28 s, and a taken piece fades meanwhile. Why:
+  the human chose this, as "Soft". Not: a quicker slide or a lift with a shadow, which the
+  human tried. Reconsider if: the human asks for it.
 - **D-17 (screen)** The board is Sand: squares #f1e9d8 and #c3ab85, last move #bfd8e8 and
   #85aec6, other marks as before. Why: the human chose it from seven. Not: sage, walnut,
   slate, stone, sea or plum, which the human saw. Reconsider if: the human asks for it.

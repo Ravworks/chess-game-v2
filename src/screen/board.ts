@@ -38,12 +38,6 @@ function cornerFrom(square: Square, bottom: Colour): { x: number; y: number } {
 
 const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
-/** The same, grown by this much around its middle. */
-const raised = (x: number, y: number, scale: number) =>
-  `${translate(x, y)} translate(0.5px, 0.5px) scale(${scale}) translate(-0.5px, -0.5px)`;
-
-export type Movement = keyof typeof settings.movements;
-
 /**
  * The names of the columns along the bottom and of the rows along the left, as used to
  * write down moves. They sit in a corner of the edge squares, under the pieces.
@@ -89,10 +83,6 @@ export function createBoard(
   number(numbers: ReadonlyMap<Square, string>): void;
   /** Highlights the squares each side guards, or not. */
   highlight(on: boolean): void;
-  /** How pieces move from now on. */
-  move(movement: Movement): void;
-  /** Shows how they move: the last move again, or a knight out and back. */
-  preview(): void;
   /** While on, dragging with a finger or the left button draws arrows. */
   drawArrows(on: boolean): void;
   /** Forgets what the player was doing, and puts this colour at the bottom. */
@@ -104,10 +94,6 @@ export function createBoard(
   const corner = (square: Square) => cornerFrom(square, bottom);
   /** The squares of the last move: where the piece came from and where it went. */
   let last: readonly Square[] = [];
-  let movement: (typeof settings.movements)[Movement] = settings.movements.quick;
-  /** The piece that is held up, if the movement lifts pieces. */
-  let lifted: { piece: SVGUseElement; square: Square } | null = null;
-  let lastShown: Move | null = null;
   /** Whether the move being passed on was dragged, so its piece is there already. */
   let draggedThere = false;
   let chosen: Square | null = null;
@@ -133,7 +119,6 @@ export function createBoard(
     definitions.append(symbol);
   }
   const squares = svgElement("g", {});
-  const shadows = svgElement("g", { class: "shadows", "aria-hidden": "true" });
   const pieces = svgElement("g", {});
   const highlights = svgElement("g", { class: "highlights" });
   const coordinates = svgElement("g", {
@@ -150,7 +135,6 @@ export function createBoard(
     highlights,
     coordinates,
     marks,
-    shadows,
     pieces,
     arrows.element,
     badges,
@@ -264,38 +248,6 @@ export function createBoard(
         ([square, capture]) => mark(square, capture),
       ),
     );
-    lift(marked);
-  }
-
-  /** The shadow of a lifted piece on the square at this corner. */
-  function shadow({ x, y }: { x: number; y: number }): SVGEllipseElement {
-    const element = svgElement("ellipse", {
-      cx: "0.5",
-      cy: "0.88",
-      rx: "0.34",
-      ry: "0.09",
-      fill: colors.outline,
-      "fill-opacity": `${settings.shadowOpacity}`,
-    });
-    element.style.transform = translate(x, y);
-    return element;
-  }
-
-  /** Holds up the piece that is pressed or chosen, and puts the one before it down. */
-  function lift(square: Square | null): void {
-    if (lifted) {
-      const { x, y } = corner(lifted.square);
-      lifted.piece.style.transform = translate(x, y);
-      lifted = null;
-    }
-    shadows.replaceChildren();
-    if (!square || movement.lift === 1) return;
-    const piece = pieces.querySelector<SVGUseElement>(`[data-at="${square}"]`);
-    if (!piece) return;
-    const at = corner(square);
-    piece.style.transform = raised(at.x, at.y, movement.lift);
-    shadows.append(shadow(at));
-    lifted = { piece, square };
   }
 
   /** "Yours" is the side at the bottom. */
@@ -351,62 +303,17 @@ export function createBoard(
     ) as Square;
   }
 
-  /**
-   * Moves the drawing of a piece from one square to another, as it is chosen to. A piece
-   * that is `held` up already stays up on the way, and only comes down at the end.
-   */
-  function travel(
-    element: SVGUseElement,
-    from: Square,
-    to: Square,
-    { held = false, andBack = false } = {},
-  ): void {
-    pieces.append(element); // on top of the others while it moves
+  /** Shows a piece coming from another square. */
+  function slide(from: Square, to: Square): void {
+    const element = pieces.querySelector<SVGUseElement>(`[data-at="${to}"]`);
+    if (!element) return;
+    pieces.append(element); // on top of the others while it slides
     const a = corner(from);
     const b = corner(to);
-    const { ms, easing, lift: grown } = movement;
-    const timing: KeyframeAnimationOptions = {
-      duration: ms,
-      easing,
-      ...(andBack && { direction: "alternate", iterations: 2 }),
-    };
-    if (grown === 1) {
-      element.animate(
-        [{ transform: translate(a.x, a.y) }, { transform: translate(b.x, b.y) }],
-        timing,
-      );
-      return;
-    }
+    const { ms, easing } = settings.movement;
     element.animate(
-      [
-        { transform: raised(a.x, a.y, held ? grown : 1) },
-        { transform: raised((a.x + b.x) / 2, (a.y + b.y) / 2, grown) },
-        { transform: raised(b.x, b.y, 1) },
-      ],
-      timing,
-    );
-    const below = shadow(a);
-    shadows.append(below);
-    below.animate(
       [{ transform: translate(a.x, a.y) }, { transform: translate(b.x, b.y) }],
-      timing,
-    ).onfinish = () => below.remove();
-  }
-
-  /** Shows a piece coming from another square. */
-  function slide(from: Square, to: Square, held = false): void {
-    const element = pieces.querySelector<SVGUseElement>(`[data-at="${to}"]`);
-    if (element) travel(element, from, to, { held });
-  }
-
-  /** Lets a lifted piece come down where it was dropped. */
-  function settle(square: Square): void {
-    const element = pieces.querySelector<SVGUseElement>(`[data-at="${square}"]`);
-    if (!element) return;
-    const { x, y } = corner(square);
-    element.animate(
-      [{ transform: raised(x, y, movement.lift) }, { transform: raised(x, y, 1) }],
-      { duration: settings.settleMs, easing: "ease-out" },
+      { duration: ms, easing },
     );
   }
 
@@ -426,7 +333,7 @@ export function createBoard(
     element.setAttribute("data-taken", square);
     pieces.prepend(element);
     element.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: movement.ms,
+      duration: settings.movement.ms,
       easing: "ease-in",
       fill: "forwards",
     }).onfinish = () => element.remove();
@@ -487,17 +394,13 @@ export function createBoard(
     if (next !== game) arrows.clear();
     // Asked before the game moves on, while the taken piece is still there.
     const taken = move && sliding && next !== game ? takenBy(move) : null;
-    // Also before the board is drawn again, which puts every piece down.
-    const held = lifted !== null && lifted.square === move?.from;
     game = next;
     last = move ? [move.from, move.to] : [];
-    lastShown = move;
     draw();
     if (!move || !sliding) return;
     const { from, to } = move;
-    if (taken && movement.fade) fade(...taken);
-    if (!draggedThere) slide(from, to, held);
-    else if (movement.lift !== 1) settle(to);
+    if (taken) fade(...taken);
+    if (!draggedThere) slide(from, to);
     // Castling: the king moved two squares, and the rook comes along.
     const columns = FILES.indexOf(to.charAt(0)) - FILES.indexOf(from.charAt(0));
     if (king && Math.abs(columns) === 2) {
@@ -521,9 +424,7 @@ export function createBoard(
     // A slide that is still running would hold the piece back.
     for (const animation of element.getAnimations()) animation.cancel();
     pieces.append(element);
-    const at = { x: x - 0.5, y: y - 0.5 };
-    element.style.transform = raised(at.x, at.y, movement.lift);
-    if (movement.lift !== 1) shadows.replaceChildren(shadow(at));
+    element.style.transform = translate(x - 0.5, y - 0.5);
   }
 
   /** Shows what guards this square, or nothing if it was shown already. */
@@ -699,21 +600,6 @@ export function createBoard(
           return badge;
         }),
       );
-    },
-    move(next) {
-      movement = settings.movements[next];
-      colourSquares();
-    },
-    preview() {
-      draw();
-      if (lastShown) return slide(lastShown.from, lastShown.to);
-      // No move yet: a knight goes out and back.
-      const [from, to] = (bottom === "w" ? ["g1", "f3"] : ["b8", "c6"]) as [
-        Square,
-        Square,
-      ];
-      const knight = pieces.querySelector<SVGUseElement>(`[data-at="${from}"]`);
-      if (knight) travel(knight, from, to, { andBack: true });
     },
     drawArrows(on) {
       interrupt();

@@ -63,19 +63,18 @@ export function createSounds(): {
     name: Sound,
     delayMs: number,
   ): void {
-    const { wave, partials, click: knock, notes } = settings.sounds.sets[chosen];
+    const { wave, click: knock, notes } = settings.sounds.sets[chosen];
     const { volume } = settings.sounds;
     for (const note of notes[name]) {
       const start = context.currentTime + (delayMs + note.at) / 1000;
       const end = start + note.ms / 1000;
-      for (const [times, loud] of partials) {
-        const tone = context.createOscillator();
-        tone.type = wave;
-        tone.frequency.value = note.frequency * (times as number);
-        tone.connect(envelope(context, out, start, end, volume * (loud as number)));
-        tone.start(start);
-        tone.stop(end);
-      }
+      const loud = volume * ("loud" in note ? note.loud : 1);
+      const tone = context.createOscillator();
+      tone.type = wave;
+      tone.frequency.value = note.frequency;
+      tone.connect(envelope(context, out, start, end, loud));
+      tone.start(start);
+      tone.stop(end);
       if (knock) {
         click(context, out, start, note.frequency * knock.ratio, {
           ...knock,
