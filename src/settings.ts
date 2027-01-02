@@ -31,7 +31,7 @@ export const settings = {
   // How far Planner looks. More is stronger and slower, and it must move within 1 second.
   planner: {
     depth: 3, // half moves: its own, your reply, its next one
-    captures: 4, // at most this many half moves of taking and check after those
+    captures: 3, // at most this many half moves of taking and check after those
     sliceMs: 40, // how long it thinks before the screen gets a turn
   },
   // How the bot's options look: "list", "bars" (a bar for each score) or "board" (also

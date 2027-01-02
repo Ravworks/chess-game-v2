@@ -3,9 +3,13 @@
 import { expect, test } from "@playwright/test";
 import { build, type Rolldown } from "vite";
 
-// Busy positions, where many pieces can be taken: the slowest of 1,300 positions from
-// Planner's own games, and the published test positions.
+// Busy positions, where many pieces can be taken: slow ones found in Planner's own games,
+// and published test positions.
 const BUSY = [
+  // The review found this one, in both colours: over 1 second with 4 half moves of
+  // captures.
+  "1qk4r/3p2p1/1pn4n/1bb1P3/r2BQNp1/3PP3/p3K2P/2R2B1R w - - 0 28",
+  "2r2b1r/P3k2p/3pp3/R2bqnP1/1BB1p3/1PN4N/3P2P1/1QK4R b - - 0 28",
   "1nb1k2r/1p1pqpb1/2p1p2p/rp5n/7P/1PN1P3/PBPP2P1/R3K1NR w KQk - 0 15",
   "r3kb1r/pp1bp1p1/n2p3p/P4p2/1P1p1P2/n6P/qB1QP1P1/3K1BNR b kq - 0 19",
   "1n1qk1nr/rpp1p1b1/p3b1p1/4p2p/5pP1/1PPP3B/P3PP1P/RNBQ1KR1 w k - 1 12",

@@ -77,7 +77,8 @@ export function showScreen(parent: HTMLElement): void {
   const show = (state: Match) => {
     const thinking = state.thinking ? state.opponent : undefined;
     status.textContent = statusText(state.game, thinking);
-    again.hidden = !state.game.ending;
+    // Once a move is made, during the game and after it.
+    again.hidden = !state.last;
     for (const { opponent, element } of choices) {
       element.setAttribute("aria-pressed", `${opponent === state.opponent}`);
     }

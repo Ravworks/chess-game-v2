@@ -82,6 +82,29 @@ test("AC-3.10: another opponent calls off the bot's move", async ({ page }) => {
   await expect(options(page)).toHaveCount(0);
 });
 
+test("AC-3.10: New game during a game calls off the bot's move", async ({ page }) => {
+  const again = opponent(page, "New game");
+  await page.clock.install();
+  await page.reload();
+  await expect(again).toBeHidden();
+  await opponent(page, "Greedy").click();
+  await move(page, "e2", "e4");
+  await expect(status(page)).toHaveText("Greedy is thinking…");
+  await again.click();
+  await page.clock.runFor(2000);
+  await expect(status(page)).toHaveText("White to move");
+  await expectShown(page, START);
+  await expect(options(page)).toHaveCount(0);
+  await expect(opponent(page, "Greedy")).toHaveAttribute("aria-pressed", "true");
+  await expect(again).toBeHidden();
+  // Also between moves, and the bot answers in the new game.
+  await move(page, "d2", "d4");
+  await page.clock.runFor(1000);
+  await expect(options(page)).toHaveCount(3);
+  await again.click();
+  await expectShown(page, START);
+});
+
 test("AC-3.3: choosing the same opponent keeps the game", async ({ page }) => {
   await move(page, "e2", "e4");
   await expect(status(page)).toHaveText("White to move");

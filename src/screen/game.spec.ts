@@ -64,7 +64,7 @@ test("AC-2.1: the screen says whose turn it is", async ({ page }) => {
   await expect(status(page)).toHaveText("White to move");
   await playAll(page, "e2e4");
   await expect(status(page)).toHaveText("Black to move");
-  await expect(again(page)).toBeHidden();
+  await expect(again(page)).toBeVisible();
   await expectFits(page);
 });
 
