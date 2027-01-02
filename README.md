@@ -6,8 +6,10 @@ directs.
 
 ## Try it
 Open [Chess](https://claude.ai/artifact/GpaQbivM4yDeamFESBPHLH), a private link, on a desktop or a
-phone. Play both sides: drag a piece, or click or tap it and then a marked square. Moves make a sound after your first click
-or tap.
+phone. You play white against Random: drag a piece, or click or tap it and then a marked
+square. Choose Greedy or Planner below the board, or Yourself to move both sides. After each
+of its moves, a bot shows its best options and their scores. "Look" changes how they are
+shown. Moves make a sound after your first click or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game
 from the code instead: `scripts/setup && npm start`, and open the address it prints.

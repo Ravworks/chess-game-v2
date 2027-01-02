@@ -73,6 +73,8 @@ export function createBoard(
 ): {
   element: SVGSVGElement;
   show(game: Game, last: Move | null): void;
+  /** Writes a number on each of these squares. */
+  number(numbers: ReadonlyMap<Square, string>): void;
   reset(): void;
 } {
   const { colors } = settings;
@@ -103,7 +105,8 @@ export function createBoard(
   const coordinates = drawCoordinates();
   const marks = svgElement("g", { class: "marks" });
   const chooser = svgElement("g", { class: "chooser" });
-  board.append(definitions, squares, coordinates, marks, pieces, chooser);
+  const badges = svgElement("g", { class: "badges", "aria-hidden": "true" });
+  board.append(definitions, squares, coordinates, marks, pieces, badges, chooser);
   /** The squares of the open chooser, and what each one stands for. */
   const choices = new Map<Square, Promotion>();
 
@@ -428,6 +431,36 @@ export function createBoard(
   return {
     element: board,
     show,
+    number(numbers) {
+      badges.replaceChildren(
+        ...[...numbers].map(([square, text]) => {
+          const { x, y } = corner(square);
+          const badge = svgElement("g", { "data-badge": square });
+          const width = 0.1 + text.length * 0.16;
+          const behind = svgElement("rect", {
+            x: `${x + 0.98 - width}`,
+            y: `${y + 0.02}`,
+            width: `${width}`,
+            height: "0.3",
+            rx: "0.15",
+            fill: colors.badge,
+            stroke: colors.pieceOutline,
+            "stroke-width": "0.02",
+          });
+          const label = svgElement("text", {
+            x: `${x + 0.98 - width / 2}`,
+            y: `${y + 0.17}`,
+            dy: "0.35em",
+            "text-anchor": "middle",
+            "font-size": "0.24",
+            fill: colors.pieceOutline,
+          });
+          label.textContent = text;
+          badge.append(behind, label);
+          return badge;
+        }),
+      );
+    },
     /** Forgets what the player was doing, for a new game. */
     reset() {
       interrupt();

@@ -32,8 +32,10 @@ body {
 .controls {
   grid-area: controls;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
+  gap: 8px;
   /* Room for the button, so that the board does not move when it appears. */
   min-height: 40px;
 }
@@ -101,6 +103,56 @@ body {
 .panel li[aria-current] {
   background: var(--chosen);
   color: var(--on-chosen);
+}
+
+.controls select {
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+}
+
+.controls select option {
+  color: black;
+}
+
+.panel .number {
+  width: 1.4em;
+}
+
+.panel .move {
+  min-width: 4.5em;
+}
+
+.panel[data-style="board"] .move {
+  flex: 1;
+}
+
+.panel .track {
+  flex: 1;
+  margin: 0 8px;
+  align-self: center;
+}
+
+.panel .bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--score-bar);
+}
+
+.panel .score {
+  min-width: 2.5em;
+  text-align: right;
+}
+
+.board .badges {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .controls button[hidden] {

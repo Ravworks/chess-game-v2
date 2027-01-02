@@ -12,6 +12,8 @@ export const settings = {
     text: "#f1eee4", // the words next to the board
     dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen
     chooser: "#f4f1e6", // behind each piece a pawn can become
+    scoreBar: "#6a97b0", // the bar for a score
+    badge: "#f1eee4", // behind the number of an option on the board
     whitePiece: "#fbfaf5",
     blackPiece: "#33302c",
     pieceOutline: "#1c1a17",
@@ -32,6 +34,9 @@ export const settings = {
     captures: 4, // at most this many half moves of taking and check after those
     sliceMs: 40, // how long it thinks before the screen gets a turn
   },
+  // How the bot's options look: "list", "bars" (a bar for each score) or "board" (also
+  // numbers on the squares those moves go to). The human chooses (milestone 3).
+  panelStyle: "list" as "list" | "bars" | "board",
   // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
   // and how high it is. The final sounds are the human's to choose later (D-1).
   sounds: {

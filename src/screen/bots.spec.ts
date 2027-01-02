@@ -112,3 +112,42 @@ test("AC-3.12: everything fits without scrolling", async ({ page }) => {
     ]),
   ).toEqual([view.width, view.height]);
 });
+
+test("AC-3.12: each look of the options shows them and fits", async ({ page }, info) => {
+  await opponent(page, "Greedy").click();
+  await move(page, "e2", "e4");
+  await expect(options(page)).toHaveCount(3);
+  const look = page.getByLabel("Look of the options");
+  const view = page.viewportSize();
+  if (!view) throw new Error("there is no screen");
+  for (const style of ["list", "bars", "board"]) {
+    await look.selectOption(style);
+    await expect(options(page)).toHaveCount(3);
+    await expect(page.locator(".panel .bar")).toHaveCount(style === "bars" ? 3 : 0);
+    const badges = page.locator("[data-badge]");
+    if (style === "board") {
+      // A number on each square that an option goes to.
+      await expect(page.locator(".panel .number")).toHaveText(["1", "2", "3"]);
+      expect((await badges.allTextContents()).join(" ").split(" ").sort()).toEqual([
+        "1",
+        "2",
+        "3",
+      ]);
+    } else {
+      await expect(badges).toHaveCount(0);
+    }
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,
+      ]),
+    ).toEqual([view.width, view.height]);
+    const box = await page.locator(".controls").boundingBox();
+    if (!box) throw new Error("there are no controls");
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+    await page.screenshot({
+      path: `artifacts/screenshots/${info.project.name}-look-${style}.png`,
+      animations: "disabled",
+    });
+  }
+});

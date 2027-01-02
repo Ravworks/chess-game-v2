@@ -2,7 +2,7 @@ import { createMatch, type Match, type Opponent, seeded } from "../game/index.ts
 import { settings } from "../settings.ts";
 import { createBoard } from "./board.ts";
 import "./screen.css";
-import { createPanel } from "./panel.ts";
+import { createPanel, numbered, type PanelStyle } from "./panel.ts";
 import { createSounds, type Sound } from "./sounds.ts";
 import { OPPONENTS, statusText } from "./status.ts";
 
@@ -25,6 +25,7 @@ export function showScreen(parent: HTMLElement): void {
   parent.style.color = settings.colors.text;
   parent.style.setProperty("--chosen", settings.colors.chosenSquare);
   parent.style.setProperty("--on-chosen", settings.colors.pieceOutline);
+  parent.style.setProperty("--score-bar", settings.colors.scoreBar);
 
   const status = document.createElement("p");
   status.className = "status";
@@ -58,6 +59,21 @@ export function showScreen(parent: HTMLElement): void {
   });
 
   const panel = createPanel();
+  // To try the looks of the options. It goes away when the human has chosen one.
+  let style: PanelStyle = settings.panelStyle;
+  const look = document.createElement("select");
+  look.setAttribute("aria-label", "Look of the options");
+  for (const [value, name] of [
+    ["list", "Look: list"],
+    ["bars", "Look: bars"],
+    ["board", "Look: numbers on board"],
+  ] as const) {
+    look.add(new Option(name, value, false, value === style));
+  }
+  look.addEventListener("change", () => {
+    style = look.value as PanelStyle;
+    show(match.state);
+  });
   const show = (state: Match) => {
     const thinking = state.thinking ? state.opponent : undefined;
     status.textContent = statusText(state.game, thinking);
@@ -65,7 +81,8 @@ export function showScreen(parent: HTMLElement): void {
     for (const { opponent, element } of choices) {
       element.setAttribute("aria-pressed", `${opponent === state.opponent}`);
     }
-    panel.show(state);
+    panel.show(state, style);
+    board.number(style === "board" ? numbered(state) : new Map());
   };
 
   const match = createMatch({
@@ -85,7 +102,7 @@ export function showScreen(parent: HTMLElement): void {
 
   const controls = document.createElement("div");
   controls.className = "controls";
-  controls.append(again);
+  controls.append(look, again);
   const game = document.createElement("main");
   game.className = "game";
   game.append(status, board.element, opponents, panel.element, controls);
