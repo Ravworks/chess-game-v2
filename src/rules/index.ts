@@ -8,6 +8,7 @@ export {
   notation,
   type Promotion,
   play,
+  reach,
   type Search,
   type SearchMove,
   search,
