@@ -69,7 +69,7 @@ test("AC-6.7: en passant fades the pawn beside, and a dragged piece stays put", 
   await playAll(page, "e2e4 a7a6 e4e5 d7d5");
   await moved(page);
   await drag(hand, page, "e5", "d6");
-  expect(await moved(page)).toEqual([`fade ${ms}`]);
+  expect(await moved(page)).toEqual([`fade ${settings.dragFadeMs}`]);
 });
 
 test("AC-6.7: a piece that still moves does not hold up the next press", async ({
@@ -78,4 +78,14 @@ test("AC-6.7: a piece that still moves does not hold up the next press", async (
   await bothSides(page);
   await playAll(page, "e2e4 e7e5 g1f3");
   await expectShown(page, after(["e2", "e4"], ["e7", "e5"], ["g1", "f3"]));
+});
+
+test("AC-6.12: a piece you drag onto another fades it fast", async ({ page }) => {
+  expect(settings.dragFadeMs).toBeLessThanOrEqual(ms / 2);
+  await bothSides(page);
+  await playAll(page, "e2e4 d7d5");
+  await moved(page);
+  await drag(hand, page, "e4", "d5");
+  expect(await moved(page)).toEqual([`fade ${settings.dragFadeMs}`]);
+  await expect(page.locator("[data-taken]")).toHaveCount(0);
 });

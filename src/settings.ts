@@ -92,4 +92,6 @@ export const settings = {
   // How a piece moves after two clicks or taps, and a bot's (D-18): how long it travels
   // and how it starts and stops. A taken piece fades away meanwhile.
   movement: { ms: 280, easing: "cubic-bezier(0.45, 0, 0.2, 1)" },
+  // A piece that you drag onto another is there at once, so the taken one fades faster.
+  dragFadeMs: 90,
 } as const;

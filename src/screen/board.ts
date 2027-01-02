@@ -328,13 +328,14 @@ export function createBoard(
   }
 
   /** Lets a taken piece fade away, under the others. */
-  function fade(square: Square, piece: Piece): void {
+  function fade(square: Square, piece: Piece, ms: number): void {
     const element = pieceShape(square, piece);
     element.setAttribute("data-taken", square);
     pieces.prepend(element);
     element.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: settings.movement.ms,
-      easing: "ease-in",
+      duration: ms,
+      // A dragged piece already lies on top, so the taken one goes at once.
+      easing: draggedThere ? "ease-out" : "ease-in",
       fill: "forwards",
     }).onfinish = () => element.remove();
   }
@@ -399,7 +400,8 @@ export function createBoard(
     draw();
     if (!move || !sliding) return;
     const { from, to } = move;
-    if (taken) fade(...taken);
+    const fadeMs = draggedThere ? settings.dragFadeMs : settings.movement.ms;
+    if (taken) fade(...taken, fadeMs);
     if (!draggedThere) slide(from, to);
     // Castling: the king moved two squares, and the rook comes along.
     const columns = FILES.indexOf(to.charAt(0)) - FILES.indexOf(from.charAt(0));
