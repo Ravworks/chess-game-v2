@@ -32,7 +32,8 @@ async function playAll(page: Page, moves: string) {
 }
 
 const status = (page: Page) => page.getByRole("status");
-const again = (page: Page) => page.getByRole("button", { name: "New game" });
+const again = (page: Page) => page.getByRole("button", { name: "Restart" });
+const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
 const chooser = (page: Page) => page.locator("[data-choose]");
 const save = (page: Page, project: string, name: string) =>
   page.screenshot({
@@ -170,7 +171,7 @@ test("AC-2.8, AC-2.10: after checkmate no piece moves, until a new game", async 
   await expectShown(page, START);
   await expect(status(page)).toHaveText("White to move");
   await expect(page.locator("rect[data-check]")).toHaveCount(0);
-  await expect(again(page)).toBeHidden();
+  await expect(undo(page)).toBeDisabled();
   await playAll(page, "e2e4");
   await expectShown(page, after(["e2", "e4"]));
 });

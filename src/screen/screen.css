@@ -13,7 +13,7 @@ body {
 /* Upright: the words above the board, and the rest below it. */
 .game {
   display: grid;
-  grid-template-areas: "status" "board" "opponents" "panel" "controls";
+  grid-template-areas: "status" "board" "below";
   justify-items: center;
   gap: 8px;
   font-family: system-ui, sans-serif;
@@ -29,19 +29,62 @@ body {
   text-align: center;
 }
 
-.controls {
-  grid-area: controls;
+/* A fixed height, so that the board does not move when something appears in it. */
+.below {
+  grid-area: below;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(100vw - 2 * var(--board-margin), 360px);
+  height: 250px;
+}
+
+.moves {
+  display: flex;
+  flex-shrink: 0;
+  gap: 14px;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  /* Room at the ends, so that a part of a pixel never cuts off the newest move. */
+  box-sizing: border-box;
+  padding: 0 2px;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  list-style: none;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn {
+  display: flex;
+  gap: 6px;
+}
+
+/* Centred while it fits, and from the start once it has to scroll. */
+.turn:first-child {
+  margin-left: auto;
+}
+
+.turn:last-child {
+  margin-right: auto;
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 8px;
-  /* Room for the button, so that the board does not move when it appears. */
-  min-height: 40px;
 }
 
 .controls button,
-.opponents button {
+.watch button,
+.setup button {
   font: inherit;
   min-height: 40px;
   padding: 0 16px;
@@ -52,28 +95,91 @@ body {
   cursor: pointer;
 }
 
-.opponents {
-  grid-area: opponents;
+.watch,
+.speeds {
   display: flex;
-  flex-wrap: wrap;
+  flex-shrink: 0;
   justify-content: center;
   gap: 4px;
 }
 
-.opponents button {
+.watch {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.watch button {
+  min-height: 34px;
+  padding: 0 10px;
   font-size: 15px;
+}
+
+.controls button:disabled,
+.watch button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.setup label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.setup input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--chosen);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 12px;
+}
+
+.choices,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.choices span {
+  width: 3.6em;
+}
+
+.setup .choices button {
+  min-height: 34px;
   padding: 0 10px;
 }
 
-.opponents button[aria-pressed="true"] {
+.actions {
+  justify-content: center;
+  gap: 8px;
+}
+
+.speeds button[aria-pressed="true"],
+.setup button[aria-pressed="true"] {
   background: var(--chosen);
   border-color: var(--chosen);
   color: var(--on-chosen);
 }
 
 .panel {
-  grid-area: panel;
-  width: 220px;
+  flex-shrink: 0;
+  width: 100%;
   /* Room for the options, so that the board does not move when they appear. */
   min-height: 121px;
   font-size: 15px;
@@ -82,13 +188,16 @@ body {
 
 .panel h2 {
   margin: 0 0 4px;
-  font-size: 14px;
+  /* One line, also the longest one, so that nothing below it moves down. */
+  white-space: nowrap;
+  font-size: 13px;
   font-weight: normal;
   text-align: center;
 }
 
 .panel ol {
-  margin: 0;
+  width: 220px;
+  margin: 0 auto;
   padding: 0;
   list-style: none;
 }
@@ -138,14 +247,18 @@ body {
   pointer-events: none;
 }
 
-.controls button[hidden] {
+.watch[hidden],
+.controls[hidden],
+.setup[hidden],
+.details[hidden],
+.panel[hidden] {
   display: none;
 }
 
 .board {
   grid-area: board;
   display: block;
-  width: min(100vw - 2 * var(--board-margin), 100dvh - 300px);
+  width: min(100vw - 2 * var(--board-margin), 100dvh - 315px);
   aspect-ratio: 1;
   /* A finger on the board moves pieces, and never scrolls or zooms the page. */
   touch-action: none;
@@ -156,17 +269,54 @@ body {
   cursor: pointer;
 }
 
-/* Lying down: the words and the buttons beside the board. */
+/* Lying down: the words, the moves and the buttons beside the board. */
 @media (orientation: landscape) {
   .game {
-    grid-template-areas: "board status" "board opponents" "board panel" "board controls";
-    grid-template-columns: auto 220px;
-    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: "board status" "board below";
+    grid-template-columns: auto 310px;
+    grid-template-rows: auto 1fr;
     column-gap: 16px;
   }
 
+  /* As high as the board leaves, whatever is in it. */
+  .below {
+    contain: size;
+    align-self: stretch;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  .panel,
+  .setup {
+    order: -1;
+  }
+
+  .moves {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0 0 2px;
+    overflow: hidden auto;
+  }
+
+  .turn:first-child,
+  .turn:last-child {
+    margin: 0;
+  }
+
+  .turn span {
+    min-width: 5em;
+  }
+
+  .turn span:first-child {
+    min-width: 2.5em;
+  }
+
   .board {
-    width: min(100dvh - 2 * var(--board-margin), 100vw - 2 * var(--board-margin) - 236px);
+    width: min(100dvh - 2 * var(--board-margin), 100vw - 2 * var(--board-margin) - 326px);
   }
 }
 

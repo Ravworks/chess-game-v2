@@ -1,8 +1,8 @@
 // The best moves the bot saw, with their scores.
-import type { Match } from "../game/index.ts";
+import { lastChoice, type Match } from "../game/index.ts";
 import { notation, type Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
-import { OPPONENTS, SCORES, scoreText } from "./status.ts";
+import { NAMES, OPPONENTS, SCORES, scoreText } from "./status.ts";
 
 /**
  * How long each score's bar is, from 0 to 1. Chances are compared with the largest one.
@@ -20,9 +20,11 @@ export function barLengths(scores: readonly number[], chances: boolean): number[
 }
 
 /** The numbers of the best options on the squares they go to, such as "1 3". */
-export function numbered({ choice, thinking }: Match): Map<Square, string> {
+export function numbered(match: Match): Map<Square, string> {
   const numbers = new Map<Square, string>();
-  if (thinking) return numbers;
+  // Between two bots the next one starts to think at once, so they stay.
+  if (match.thinking && match.setup.kind !== "watch") return numbers;
+  const choice = lastChoice(match);
   choice?.options.slice(0, settings.boardOptions).forEach(({ move }, i) => {
     const before = numbers.get(move.to);
     numbers.set(move.to, before ? `${before} ${i + 1}` : `${i + 1}`);
@@ -50,22 +52,28 @@ export function createPanel(): {
 
   return {
     element,
-    show({ opponent, choice }) {
-      if (opponent === "self") {
+    show(match) {
+      const { setup } = match;
+      if (setup.kind === "self") {
         heading.textContent = "You move both sides";
         list.replaceChildren();
         return;
       }
+      const choice = lastChoice(match);
+      // Between two bots, the colour says which one it is.
+      const colour = choice && setup.kind === "watch" ? ` (${NAMES[choice.colour]})` : "";
       heading.textContent = choice
-        ? `${OPPONENTS[opponent]}: ${SCORES[opponent]}`
-        : `${OPPONENTS[opponent]} shows its options after it moves`;
+        ? `${OPPONENTS[choice.bot]}${colour}: ${SCORES[choice.bot]}`
+        : setup.kind === "bot"
+          ? `${OPPONENTS[setup.bot]} shows its options after it moves`
+          : "Each bot shows its options after it moves";
       if (!choice) {
         list.replaceChildren();
         return;
       }
       const lengths = barLengths(
         choice.options.map((one) => one.score),
-        opponent === "random",
+        choice.bot === "random",
       );
       const rows = choice.options.map(({ move, score }, i) => {
         const row = document.createElement("li");
@@ -77,7 +85,7 @@ export function createPanel(): {
         const bar = span("bar", "");
         bar.style.width = `${Math.round((lengths[i] as number) * 100)}%`;
         track.append(bar);
-        row.append(track, span("score", scoreText(opponent, score)));
+        row.append(track, span("score", scoreText(choice.bot, score)));
         return row;
       });
       list.replaceChildren(...rows);
