@@ -271,6 +271,22 @@ describe("what bots use", () => {
     expect(allMoves(newGame()).some((move) => "captured" in move)).toBe(false);
   });
 
+  test("AC-3.5: every type of taken piece is told, also by a promotion", () => {
+    const taken = (fen: string) =>
+      allMoves(newGame(fen))
+        .filter((move) => move.capture)
+        .map((move) => `${move.to} ${move.captured} ${move.promotion ?? ""}`.trim())
+        .sort();
+    expect(taken("7k/8/8/8/8/2b1n3/3P4/7K w - - 0 1")).toEqual(["c3 b", "e3 n"]);
+    expect(taken("7k/8/8/8/8/2q1r3/3P4/7K w - - 0 1")).toEqual(["c3 q", "e3 r"]);
+    expect(taken("1n5k/P7/8/8/8/8/8/7K w - - 0 1")).toEqual([
+      "b8 n b",
+      "b8 n n",
+      "b8 n q",
+      "b8 n r",
+    ]);
+  });
+
   test("AC-3.7: moves are written in chess notation", () => {
     const written = (fen: string, from: Square, to: Square) => {
       const game = newGame(fen);
@@ -280,6 +296,14 @@ describe("what bots use", () => {
     const both = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
     expect(written(both, "e1", "g1")).toBe("O-O");
     expect(written(both, "a1", "a8")).toBe("Rxa8+");
+    // Two knights can go there, so it says which one.
+    expect(written("7k/8/8/8/8/5N2/8/1N5K w - - 0 1", "b1", "d2")).toBe("Nbd2");
+    expect(written("6k1/5ppp/8/8/8/8/8/R6K w - - 0 1", "a1", "a8")).toBe("Ra8#");
+    const passing = "7k/8/8/3pP3/8/8/8/7K w - d6 0 1";
+    expect(written(passing, "e5", "d6")).toBe("exd6");
+    const pawn = newGame("8/P6k/8/8/8/8/8/7K w - - 0 1");
+    const knight = allMoves(pawn).find((move) => move.promotion === "n");
+    expect(knight && notation(pawn, knight)).toBe("a8=N");
   });
 
   test("AC-2.9: a finished game has no moves", () => {
