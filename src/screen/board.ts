@@ -15,7 +15,7 @@ import {
 import { settings } from "../settings.ts";
 import { createArrows } from "./arrows.ts";
 import { highlight } from "./highlights.ts";
-import { PIECE_SHAPES } from "./pieces.ts";
+import { PIECE_DRAWINGS } from "./pieces.ts";
 import { svgElement } from "./svg.ts";
 
 const FILES = "abcdefgh";
@@ -113,9 +113,9 @@ export function createBoard(
     class: "board",
   });
   const definitions = svgElement("defs", {});
-  for (const [type, shape] of Object.entries(PIECE_SHAPES)) {
-    const symbol = svgElement("symbol", { id: `shape-${type}`, viewBox: "0 0 45 45" });
-    symbol.innerHTML = shape;
+  for (const [piece, drawing] of Object.entries(PIECE_DRAWINGS)) {
+    const symbol = svgElement("symbol", { id: `piece-${piece}`, viewBox: "0 0 40 40" });
+    symbol.innerHTML = drawing;
     definitions.append(symbol);
   }
   const squares = svgElement("g", {});
@@ -169,20 +169,11 @@ export function createBoard(
   }
 
   function pieceShape(square: Square, piece: Piece): SVGUseElement {
-    const white = piece.color === "w";
     const element = svgElement("use", {
-      href: `#shape-${piece.type}`,
+      href: `#piece-${piece.color}${piece.type}`,
       width: "1",
       height: "1",
-      fill: white ? colors.whitePiece : colors.blackPiece,
-      stroke: colors.pieceOutline,
-      "stroke-width": "1.5",
-      "stroke-linejoin": "round",
     });
-    element.style.setProperty(
-      "--detail",
-      white ? colors.pieceOutline : colors.blackPieceDetail,
-    );
     const { x, y } = corner(square);
     element.style.transform = translate(x, y);
     return element;
@@ -319,10 +310,34 @@ export function createBoard(
     pieces.append(element); // on top of the others while it slides
     const a = corner(from);
     const b = corner(to);
+    const { ms, easing } = settings.movement;
     element.animate(
       [{ transform: translate(a.x, a.y) }, { transform: translate(b.x, b.y) }],
-      { duration: settings.slideMs, easing: "ease-out" },
+      { duration: ms, easing },
     );
+  }
+
+  /** The piece that a move takes, and where it stood before the move. */
+  function takenBy({ from, to, capture }: Move): [Square, Piece] | null {
+    if (!capture) return null;
+    // En passant takes the pawn beside the one that moves.
+    const beside = `${to.charAt(0)}${from.charAt(1)}` as Square;
+    const square = game.position[to] ? to : beside;
+    const piece = game.position[square];
+    return piece ? [square, piece] : null;
+  }
+
+  /** Lets a taken piece fade away, under the others. */
+  function fade(square: Square, piece: Piece, ms: number): void {
+    const element = pieceShape(square, piece);
+    element.setAttribute("data-taken", square);
+    pieces.prepend(element);
+    element.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: ms,
+      // A dragged piece already lies on top, so the taken one goes at once.
+      easing: draggedThere ? "ease-out" : "ease-in",
+      fill: "forwards",
+    }).onfinish = () => element.remove();
   }
 
   function closeChooser(): void {
@@ -349,7 +364,7 @@ export function createBoard(
         width: "1",
         height: "1",
         fill: colors.chooser,
-        stroke: colors.pieceOutline,
+        stroke: colors.outline,
         "stroke-width": "0.02",
         "data-choose": type,
       });
@@ -378,11 +393,15 @@ export function createBoard(
     const king = move && game.position[move.from]?.type === "k";
     // The arrows were about the position that is gone.
     if (next !== game) arrows.clear();
+    // Asked before the game moves on, while the taken piece is still there.
+    const taken = move && sliding && next !== game ? takenBy(move) : null;
     game = next;
     last = move ? [move.from, move.to] : [];
     draw();
     if (!move || !sliding) return;
     const { from, to } = move;
+    const fadeMs = draggedThere ? settings.dragFadeMs : settings.movement.ms;
+    if (taken) fade(...taken, fadeMs);
     if (!draggedThere) slide(from, to);
     // Castling: the king moved two squares, and the rook comes along.
     const columns = FILES.indexOf(to.charAt(0)) - FILES.indexOf(from.charAt(0));
@@ -567,7 +586,7 @@ export function createBoard(
             height: "0.3",
             rx: "0.15",
             fill: colors.badge,
-            stroke: colors.pieceOutline,
+            stroke: colors.outline,
             "stroke-width": "0.02",
           });
           const label = svgElement("text", {
@@ -576,7 +595,7 @@ export function createBoard(
             dy: "0.35em",
             "text-anchor": "middle",
             "font-size": "0.24",
-            fill: colors.pieceOutline,
+            fill: colors.outline,
           });
           label.textContent = text;
           badge.append(behind, label);

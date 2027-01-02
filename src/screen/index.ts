@@ -8,10 +8,12 @@ import {
 } from "../game/index.ts";
 import { settings } from "../settings.ts";
 import { createBoard } from "./board.ts";
+import { pressKeys } from "./keys.ts";
 import "./screen.css";
 import { button } from "./button.ts";
 import { createMoves } from "./moves.ts";
 import { createPanel, numbered } from "./panel.ts";
+import { answerPresses } from "./press.ts";
 import { createReplay, type View } from "./replay.ts";
 import { createSetup } from "./setup.ts";
 import { createSounds, type Sound } from "./sounds.ts";
@@ -54,7 +56,7 @@ export function showScreen(parent: HTMLElement): void {
   parent.style.setProperty("--board-margin", `${settings.boardMarginPx}px`);
   parent.style.color = settings.colors.text;
   parent.style.setProperty("--chosen", settings.colors.chosenSquare);
-  parent.style.setProperty("--on-chosen", settings.colors.pieceOutline);
+  parent.style.setProperty("--on-chosen", settings.colors.outline);
   parent.style.setProperty("--score-bar", settings.colors.scoreBar);
 
   const status = document.createElement("p");
@@ -66,6 +68,23 @@ export function showScreen(parent: HTMLElement): void {
   for (const type of ["pointerdown", "pointerup", "keydown"]) {
     document.addEventListener(type, () => sounds.unlock(), { capture: true });
   }
+
+  answerPresses();
+  // A button or other choice sounds when it is pressed, also by its key, unless the
+  // press itself made a sound, as a step on in a replay does.
+  let askedBefore = 0;
+  const noted = () => {
+    askedBefore = sounds.asked;
+  };
+  document.addEventListener("click", noted, { capture: true });
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    // The dots of "New game", and in a replay a move in the list. Not the slider.
+    const control =
+      target.closest('button, input[type="radio"]') ||
+      (replay.active && target.closest("[data-ply]"));
+    if (control && sounds.asked === askedBefore) sounds.play("press");
+  });
 
   const panel = createPanel();
   const moves = createMoves((step) => replay.go(step));
@@ -80,6 +99,7 @@ export function showScreen(parent: HTMLElement): void {
     );
     watch.hidden = !watching || !setup.element.hidden;
     play.textContent = state.paused ? "Play" : "Pause";
+    play.title = `${play.textContent} (Space)`;
     play.disabled = Boolean(game.ending);
     undo.disabled = !match.canUndo();
     last.disabled = !match.lastGame();
@@ -145,6 +165,7 @@ export function showScreen(parent: HTMLElement): void {
     board.highlight(on);
   });
   squares.setAttribute("aria-pressed", "false");
+  squares.title = "Squares (S)";
 
   const draw = button("Arrows", () => {
     const on = draw.getAttribute("aria-pressed") !== "true";
@@ -166,20 +187,25 @@ export function showScreen(parent: HTMLElement): void {
   );
   /** Whether "Back" leaves the bots paused, as they were. */
   let wasPaused = false;
-  const open = button("New game", () => {
+  /** Bots wait, and the game stays as it is, until "Start" or "Back". */
+  function stopForAWhile(): void {
     wasPaused = match.state.paused;
-    // Bots wait, and the game stays as it is, until "Start" or "Back".
     match.pause();
     // Lets go of a piece that was picked up.
     const { state } = match;
     board.reset(state.you ?? "w");
     board.show(gameOf(state), lastMove(state), false);
-    setup.open(state.setup);
     panel.element.hidden = true;
     controls.hidden = true;
     watch.hidden = true;
+  }
+  const open = button("New game", () => {
+    stopForAWhile();
+    setup.open(match.state.setup);
   });
   const undo = button("Undo", () => match.undo());
+  undo.title = "Undo (U)";
+  open.title = "New game (N)";
   const restart = button("Restart", () => match.start());
 
   const controls = document.createElement("div");
@@ -234,6 +260,7 @@ export function showScreen(parent: HTMLElement): void {
   top.className = "top";
   top.append(squares, status, draw);
   game.append(top, board.element, below);
+  pressKeys({ u: undo, s: squares, n: open }, play);
   parent.append(game);
   show(match.state);
 }

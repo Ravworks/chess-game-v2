@@ -13,6 +13,18 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-19 (screen)** The sounds are made in the browser, as plain tones: a capture higher
+  and louder than a move, and a soft tick for every button. Why: the human chose Tones.
+  Not: chimes, or wood, made or recorded, which the human heard. Reconsider if: asked.
+- **D-18 (screen)** Pieces glide softly in 0.28 s, and a taken piece fades meanwhile. Why:
+  the human chose this, as "Soft". Not: a quicker slide or a lift with a shadow, which the
+  human tried. Reconsider if: the human asks for it.
+- **D-17 (screen)** The board is Sand: squares #f1e9d8 and #c3ab85, last move #bfd8e8 and
+  #85aec6, other marks as before. Why: the human chose it from seven. Not: sage, walnut,
+  slate, stone, sea or plum, which the human saw. Reconsider if: the human asks for it.
+- **D-16 (screen)** The pieces are the Classic set by Cburnett and others: `standard.svg`
+  from the package cm-chessboard, CC BY-SA 3.0, with credit. Why: the human chose it. Not:
+  our own drawings or icon sets, which the human saw. Reconsider if: the human asks for it.
 - **D-15 (screen)** A right-click, or a tap in arrows mode, shows arrows from the pieces of
   both sides that guard the square. Why: the human asked for it. Not: one side only, or
   arrows that stay once another square or an arrow is chosen.

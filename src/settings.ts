@@ -1,23 +1,20 @@
-// All values to tune, in one place. Colours and piece style are the human's to choose
-// later (D-1). These are plain and easy to read.
+// All values to tune, in one place. The human chose the board and the pieces (D-16,
+// D-17), the way of moving (D-18) and the sounds (D-19).
 export const settings = {
   colors: {
     background: "#262522", // around the board
-    lightSquare: "#e9e4d4",
-    darkSquare: "#7d9272",
+    lightSquare: "#f1e9d8",
+    darkSquare: "#c3ab85",
     chosenSquare: "#e9c257", // under the piece that was picked up or chosen
-    lastLightSquare: "#b4d2e4", // where the last move came from and went to, on a light
-    lastDarkSquare: "#6a97b0", // and on a dark square
+    lastLightSquare: "#bfd8e8", // where the last move came from and went to, on a light
+    lastDarkSquare: "#85aec6", // and on a dark square
     checkSquare: "#e0786c", // under a king in check
     text: "#f1eee4", // the words next to the board
     dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen
     chooser: "#f4f1e6", // behind each piece a pawn can become
     scoreBar: "#6a97b0", // the bar for a score
     badge: "#f1eee4", // behind the number of an option on the board
-    whitePiece: "#fbfaf5",
-    blackPiece: "#33302c",
-    pieceOutline: "#1c1a17",
-    blackPieceDetail: "#d9d4c7", // inner lines on black pieces
+    outline: "#1c1a17", // around the numbers and choices, and words on a chosen button
   },
   marks: {
     color: "rgba(28, 26, 23, 0.35)", // on the squares a piece may move to (D-8)
@@ -54,15 +51,18 @@ export const settings = {
     captures: 3, // at most this many half moves of taking and check after those
     sliceMs: 40, // how long it thinks before the screen gets a turn
   },
-  // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
-  // and how high it is. The final sounds are the human's to choose later (D-1).
+  // The sounds (D-19). Each is a few notes: when it starts and how long it rings, in
+  // milliseconds, and how high it is. `loud` makes a note louder than the others.
   sounds: {
     volume: 0.2,
     notes: {
+      // Every button, and its key (D-19): short, and much softer than a move.
+      press: [{ at: 0, ms: 35, frequency: 330, loud: 0.25 }],
       move: [{ at: 0, ms: 80, frequency: 220 }],
+      // Higher and louder than a move, so that a take is noticed.
       capture: [
-        { at: 0, ms: 60, frequency: 160 },
-        { at: 55, ms: 100, frequency: 120 },
+        { at: 0, ms: 70, frequency: 440, loud: 1.8 },
+        { at: 65, ms: 180, frequency: 294, loud: 1.8 },
       ],
       check: [
         { at: 0, ms: 110, frequency: 587 },
@@ -91,5 +91,9 @@ export const settings = {
     { name: "Fast", ms: 400 },
   ],
   wheelStepPx: 50, // how far the wheel turns for one step of a replay
-  slideMs: 140, // how long a piece slides after a move by two clicks or taps
+  // How a piece moves after two clicks or taps, and a bot's (D-18): how long it travels
+  // and how it starts and stops. A taken piece fades away meanwhile.
+  movement: { ms: 280, easing: "cubic-bezier(0.45, 0, 0.2, 1)" },
+  // A piece that you drag onto another is there at once, so the taken one fades faster.
+  dragFadeMs: 90,
 } as const;

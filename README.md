@@ -12,9 +12,11 @@ both sides yourself, or watch two bots with pause and three speeds. The moves ar
 "Undo" takes a move back (against a bot, its answer too) and "Restart" starts the same
 game again. A bot shows its 5 best options and their scores, and numbers the best 3 on the
 board. "Squares" tints what each side guards: where it could take a piece.
+On a computer, U takes a move back, S shows the squares, N opens "New game" and Space
+pauses or plays two bots.
 To plan, drag with the right mouse button, or press "Arrows" and drag. A right-click on a
 square, or a tap with "Arrows" on, shows which pieces guard it. "Replay" steps
-through the last game that ended or that you left, also by dragging a slider. Moves make a sound after your first
+through the last game that ended or that you left, also by dragging a slider. Moves and buttons make a sound after your first
 click or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game
@@ -44,3 +46,7 @@ next milestone.
 
 The rules come from [chess.js](https://github.com/jhlywa/chess.js) by Jeff Hlywa, under
 the BSD 2-Clause licence. Its notice is also in `index.html`, so the built page keeps it.
+
+The pieces are by [Cburnett and others](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard),
+as adapted in [cm-chessboard](https://github.com/shaack/cm-chessboard), under
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

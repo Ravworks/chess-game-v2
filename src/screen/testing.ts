@@ -1,7 +1,6 @@
 // Helpers for the browser tests.
 import { type CDPSession, expect, type Page } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
-import { settings } from "../settings.ts";
 
 export const START = Object.fromEntries(
   [..."abcdefgh"].flatMap((file, i) => {
@@ -31,43 +30,31 @@ export async function centre(page: Page, square: Square, bottom: "w" | "b" = "w"
 
 /**
  * Which piece the screen shows on which square. It is read from where each piece is
- * drawn, with which shape and in which colour, not from what the code says about it.
+ * drawn and with which drawing, not from what the code says about it.
  */
 export function shown(
   page: Page,
   bottom: "w" | "b" = "w",
 ): Promise<Record<string, string>> {
-  return page.evaluate(
-    ({ colors, bottom }) => {
-      const rgb = (hex: string) =>
-        `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
-      const board = document.querySelector(".board") as Element;
-      for (const animation of document.getAnimations()) animation.finish();
-      const area = board.getBoundingClientRect();
-      const size = area.width / 8;
-      const found: Record<string, string> = {};
-      for (const piece of board.querySelectorAll("use[data-at]")) {
-        const box = piece.getBoundingClientRect();
-        const column = Math.floor((box.x + box.width / 2 - area.x) / size);
-        const row = Math.floor((box.y + box.height / 2 - area.y) / size);
-        const square =
-          bottom === "w"
-            ? `${"abcdefgh".charAt(column)}${8 - row}`
-            : `${"abcdefgh".charAt(7 - column)}${row + 1}`;
-        if (found[square]) throw new Error(`two pieces are shown on ${square}`);
-        const fill = getComputedStyle(piece).fill;
-        const color =
-          fill === rgb(colors.whitePiece)
-            ? "w"
-            : fill === rgb(colors.blackPiece)
-              ? "b"
-              : fill;
-        found[square] = `${color}${piece.getAttribute("href")?.replace("#shape-", "")}`;
-      }
-      return found;
-    },
-    { colors: settings.colors, bottom },
-  );
+  return page.evaluate((bottom) => {
+    const board = document.querySelector(".board") as Element;
+    for (const animation of document.getAnimations()) animation.finish();
+    const area = board.getBoundingClientRect();
+    const size = area.width / 8;
+    const found: Record<string, string> = {};
+    for (const piece of board.querySelectorAll("use[data-at]")) {
+      const box = piece.getBoundingClientRect();
+      const column = Math.floor((box.x + box.width / 2 - area.x) / size);
+      const row = Math.floor((box.y + box.height / 2 - area.y) / size);
+      const square =
+        bottom === "w"
+          ? `${"abcdefgh".charAt(column)}${8 - row}`
+          : `${"abcdefgh".charAt(7 - column)}${row + 1}`;
+      if (found[square]) throw new Error(`two pieces are shown on ${square}`);
+      found[square] = `${piece.getAttribute("href")?.replace("#piece-", "")}`;
+    }
+    return found;
+  }, bottom);
 }
 
 export async function expectShown(page: Page, expected: Record<string, string>) {

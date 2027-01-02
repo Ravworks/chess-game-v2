@@ -14,11 +14,11 @@ test("AC-1.1: the page opens with all pieces in place, white at the bottom", asy
 }, info) => {
   await expectShown(page, START);
   await expect(page.locator(".board use")).toHaveCount(32);
-  // The six kinds of piece each have their own drawing.
+  // Each kind of piece of each colour has its own drawing.
   const drawings = await page
     .locator(".board symbol")
     .evaluateAll((all) => all.map((symbol) => symbol.innerHTML));
-  expect(new Set(drawings).size).toBe(6);
+  expect(new Set(drawings).size).toBe(12);
   // The bottom right square is light, and the bottom left one dark.
   const box = await page.locator(".board").boundingBox();
   if (!box) throw new Error("there is no board");
@@ -97,4 +97,20 @@ test("AC-1.9: the markers are clear on both square colours", () => {
     ) as [number, number];
     expect((high + 0.05) / (low + 0.05)).toBeGreaterThan(4.5);
   }
+});
+
+test("AC-6.6: the pieces are the Classic set, white and black", async ({ page }) => {
+  // The main shape of each knight has the colour of its side.
+  const fill = (piece: string) =>
+    page
+      .locator(`.board symbol#piece-${piece} path`)
+      .first()
+      .evaluate((path) => getComputedStyle(path).fill);
+  expect(await fill("wn")).toBe("rgb(255, 255, 255)");
+  expect(await fill("bn")).toBe("rgb(0, 0, 0)");
+});
+
+test("AC-6.6: New game credits the pieces", async ({ page }) => {
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByText("Cburnett and others, CC BY-SA 3.0")).toBeInViewport();
 });
