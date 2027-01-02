@@ -164,3 +164,34 @@ test("AC-6.4: Options leaves the game as it is, and bots wait", async ({ page })
   await press(page, "Done").click();
   await expect(press(page, "Pause")).toBeVisible();
 });
+
+test("AC-6.10: the board, Options and the buttons fit without scrolling", async ({
+  page,
+}, info) => {
+  const view = page.viewportSize();
+  if (!view) throw new Error("there is no screen");
+  const board = async () => (await page.locator(".board").boundingBox())?.width ?? 0;
+  async function fits(parts: string[]) {
+    for (const part of parts) {
+      for (const one of await page.locator(part).all()) {
+        const box = await one.boundingBox();
+        if (!box) throw new Error(`${part} is not shown`);
+        expect(box.x + box.width, part).toBeLessThanOrEqual(view?.width ?? 0);
+        expect(box.y + box.height, part).toBeLessThanOrEqual(view?.height ?? 0);
+      }
+    }
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,
+      ]),
+    ).toEqual([view?.width, view?.height]);
+    expect(await board()).toBeGreaterThanOrEqual(320);
+  }
+  await fits([".controls button", ".top button"]);
+  await press(page, "Options").click();
+  await fits([".options", ".options button", ".top button"]);
+  await page.screenshot({
+    path: `artifacts/screenshots/${info.project.name}-options-open.png`,
+  });
+});

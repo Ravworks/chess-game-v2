@@ -12,6 +12,9 @@ both sides yourself, or watch two bots with pause and three speeds. The moves ar
 "Undo" takes a move back (against a bot, its answer too) and "Restart" starts the same
 game again. A bot shows its 5 best options and their scores, and numbers the best 3 on the
 board. "Squares" tints what each side guards: where it could take a piece.
+"Options" offers three ways of moving and three sounds to choose from.
+On a computer, U takes a move back, S shows the squares, N opens "New game" and Space
+pauses or plays two bots.
 To plan, drag with the right mouse button, or press "Arrows" and drag. A right-click on a
 square, or a tap with "Arrows" on, shows which pieces guard it. "Replay" steps
 through the last game that ended or that you left, also by dragging a slider. Moves make a sound after your first
