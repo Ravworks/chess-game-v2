@@ -13,6 +13,9 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-9 (all)** `scripts/verify` stops a check after 3 minutes, and the test of random
+  games plays 50 while building and 1,000 on GitHub. Why: the human asked for it. Not:
+  all 1,000 every time. Reconsider if: the human asks for it.
 - **D-8 (screen)** Legal moves are marked with dots, and a ring around a piece that can be
   taken. Both squares of the last move are coloured. Why: the human chose this. Not: tinted
   squares or corner marks, which the human saw. Reconsider if: the human asks for it.
