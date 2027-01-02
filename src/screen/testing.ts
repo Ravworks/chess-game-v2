@@ -171,3 +171,8 @@ export async function handFor(page: Page, hasTouch: boolean) {
   const touch = hasTouch ? await page.context().newCDPSession(page) : null;
   return { touch, hand: touch ? finger(page, touch) : mouse(page) };
 }
+
+/** Chooses to move both sides, as milestone 2 did. */
+export async function bothSides(page: Page) {
+  await page.getByRole("button", { name: "Yourself" }).click();
+}

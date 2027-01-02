@@ -54,5 +54,6 @@ export const settings = {
   },
   boardMarginPx: 8, // space left between the board and the edge of the screen
   dragStartPx: 5, // a press that moves less than this is a click or tap
+  botPauseMs: 350, // a bot does not answer sooner, so that your move can be followed
   slideMs: 140, // how long a piece slides after a move by two clicks or taps
 } as const;

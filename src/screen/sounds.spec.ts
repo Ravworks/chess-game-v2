@@ -2,7 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
-import { type Hand, handFor, tap } from "./testing.ts";
+import { bothSides, type Hand, handFor, tap } from "./testing.ts";
 
 let hand: Hand;
 
@@ -46,6 +46,7 @@ test("AC-2.11: a move, a capture and a check sound different", async ({ page }) 
   expect(await page.evaluate(() => (window as unknown as { made: [] }).made.length)).toBe(
     0,
   );
+  await bothSides(page);
   await tap(hand, page, "e2");
   expect(await heard(page)).toEqual([]); // choosing a piece is silent
   await tap(hand, page, "e4");
@@ -67,6 +68,7 @@ test("AC-2.11: a move, a capture and a check sound different", async ({ page }) 
 });
 
 test("AC-2.11: the end of the game has its own sound", async ({ page }) => {
+  await bothSides(page);
   await playAll(page, "f2f3 e7e5 g2g4");
   await heard(page);
   await playAll(page, "d8h4");
@@ -74,6 +76,7 @@ test("AC-2.11: the end of the game has its own sound", async ({ page }) => {
 });
 
 test("AC-2.11: sound comes back after the phone interrupted it", async ({ page }) => {
+  await bothSides(page);
   await playAll(page, "e2e4");
   // Safari on an iPhone has this state after a call, or after leaving the app.
   await page.evaluate(() => {
@@ -101,6 +104,7 @@ test("AC-2.11: the game works without sound", async ({ page }) => {
     } as unknown as typeof AudioContext;
   });
   await page.reload();
+  await bothSides(page);
   await playAll(page, "e2e4 e7e5");
   await expect(page.getByRole("status")).toHaveText("White to move");
   await expect(page.locator('[data-at="e5"]')).toHaveCount(1);

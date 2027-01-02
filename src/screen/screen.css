@@ -10,10 +10,10 @@ body {
   place-items: center;
 }
 
-/* Upright: the words above the board and the buttons below it. */
+/* Upright: the words above the board, and the rest below it. */
 .game {
   display: grid;
-  grid-template-areas: "status" "board" "controls";
+  grid-template-areas: "status" "board" "opponents" "panel" "controls";
   justify-items: center;
   gap: 8px;
   font-family: system-ui, sans-serif;
@@ -38,7 +38,8 @@ body {
   min-height: 40px;
 }
 
-.controls button {
+.controls button,
+.opponents button {
   font: inherit;
   min-height: 40px;
   padding: 0 16px;
@@ -49,6 +50,59 @@ body {
   cursor: pointer;
 }
 
+.opponents {
+  grid-area: opponents;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.opponents button {
+  font-size: 15px;
+  padding: 0 10px;
+}
+
+.opponents button[aria-pressed="true"] {
+  background: var(--chosen);
+  border-color: var(--chosen);
+  color: var(--on-chosen);
+}
+
+.panel {
+  grid-area: panel;
+  width: 220px;
+  /* Room for the options, so that the board does not move when they appear. */
+  min-height: 90px;
+  font-size: 15px;
+}
+
+.panel h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: normal;
+  text-align: center;
+}
+
+.panel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel li {
+  display: flex;
+  justify-content: space-between;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel li[aria-current] {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
 .controls button[hidden] {
   display: none;
 }
@@ -56,7 +110,7 @@ body {
 .board {
   grid-area: board;
   display: block;
-  width: min(100vw - 2 * var(--board-margin), 100dvh - 170px);
+  width: min(100vw - 2 * var(--board-margin), 100dvh - 300px);
   aspect-ratio: 1;
   /* A finger on the board moves pieces, and never scrolls or zooms the page. */
   touch-action: none;
@@ -70,14 +124,14 @@ body {
 /* Lying down: the words and the buttons beside the board. */
 @media (orientation: landscape) {
   .game {
-    grid-template-areas: "board status" "board controls";
-    grid-template-columns: auto 180px;
-    grid-template-rows: 1fr 1fr;
+    grid-template-areas: "board status" "board opponents" "board panel" "board controls";
+    grid-template-columns: auto 220px;
+    grid-template-rows: 1fr auto auto 1fr;
     column-gap: 16px;
   }
 
   .board {
-    width: min(100dvh - 2 * var(--board-margin), 100vw - 2 * var(--board-margin) - 196px);
+    width: min(100dvh - 2 * var(--board-margin), 100vw - 2 * var(--board-margin) - 236px);
   }
 }
 

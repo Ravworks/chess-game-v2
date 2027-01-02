@@ -4,6 +4,7 @@ import { movesFrom, newGame, play, type Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import {
   after,
+  bothSides,
   centre,
   chosen,
   drag,
@@ -22,6 +23,7 @@ let touch: CDPSession | null;
 
 test.beforeEach(async ({ page, hasTouch }) => {
   await page.goto("/");
+  await bothSides(page);
   ({ hand, touch } = await handFor(page, hasTouch));
 });
 

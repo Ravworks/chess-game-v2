@@ -4,6 +4,7 @@ import type { Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import {
   after,
+  bothSides,
   centre,
   chosen,
   drag,
@@ -19,6 +20,7 @@ let hand: Hand;
 
 test.beforeEach(async ({ page, hasTouch }) => {
   await page.goto("/");
+  await bothSides(page);
   ({ hand } = await handFor(page, hasTouch));
 });
 
