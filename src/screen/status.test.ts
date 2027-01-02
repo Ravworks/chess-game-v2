@@ -19,3 +19,7 @@ test("AC-2.9: the screen says when a position came three times", () => {
     statusText({ ...newGame(), ending: { result: "draw", reason: "repetition" } }),
   ).toBe("Draw: same position three times");
 });
+
+test("AC-4.7: a paused game says so", () => {
+  expect(statusText(newGame(), undefined, true)).toBe("Paused. White to move");
+});

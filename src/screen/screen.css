@@ -81,6 +81,7 @@ body {
 }
 
 .controls button,
+.watch button,
 .setup button {
   font: inherit;
   min-height: 40px;
@@ -92,7 +93,27 @@ body {
   cursor: pointer;
 }
 
-.controls button:disabled {
+.watch,
+.speeds {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 4px;
+}
+
+.watch {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.watch button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+.controls button:disabled,
+.watch button:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -147,6 +168,7 @@ body {
   gap: 8px;
 }
 
+.speeds button[aria-pressed="true"],
 .setup button[aria-pressed="true"] {
   background: var(--chosen);
   border-color: var(--chosen);
@@ -155,7 +177,7 @@ body {
 
 .panel {
   flex-shrink: 0;
-  width: 220px;
+  width: 300px;
   /* Room for the options, so that the board does not move when they appear. */
   min-height: 121px;
   font-size: 15px;
@@ -170,7 +192,8 @@ body {
 }
 
 .panel ol {
-  margin: 0;
+  width: 220px;
+  margin: 0 auto;
   padding: 0;
   list-style: none;
 }
@@ -220,6 +243,7 @@ body {
   pointer-events: none;
 }
 
+.watch[hidden],
 .controls[hidden],
 .setup[hidden],
 .details[hidden],

@@ -174,3 +174,88 @@ test("AC-4.6: Undo takes back your move and the bot's answer", async ({ page }) 
   await expect(options(page)).toHaveCount(0);
   await expect(button(page, "Undo")).toBeDisabled();
 });
+
+async function watch(page: Page, white: string, black: string) {
+  await button(page, "New game").click();
+  await page.getByRole("radio", { name: "Watch two bots" }).check();
+  for (const [group, name] of [
+    ["White bot", white],
+    ["Black bot", black],
+  ] as const) {
+    await page.getByRole("group", { name: group }).getByRole("button", { name }).click();
+  }
+  await button(page, "Start").click();
+}
+
+test("AC-4.7: two bots play, pause, play on and can be undone", async ({
+  page,
+}, info) => {
+  await page.clock.install();
+  await page.reload();
+  await expect(button(page, "Pause")).toBeHidden();
+  await watch(page, "Greedy", "Random");
+  await page.clock.runFor(2500);
+  await expect(turns(page)).toHaveCount(1);
+  await expect(page.locator(".panel h2")).toContainText("(Black)");
+  await expect(options(page)).toHaveCount(settings.options);
+  await tap(hand, page, "d2");
+  await expect(page.locator("[data-mark]")).toHaveCount(0);
+  await expectFits(page, [".board", ".moves", ".panel", ".controls", ".watch"]);
+  await save(page, info.project.name, "watch");
+
+  await button(page, "Pause").click();
+  await expect(status(page)).toHaveText("Paused. White to move");
+  const written = await turns(page).allTextContents();
+  await page.clock.runFor(10_000);
+  expect(await turns(page).allTextContents()).toEqual(written);
+  // Back from the setup leaves it paused.
+  await button(page, "New game").click();
+  await expectFits(page, [".board", ".setup", ".actions"]);
+  await button(page, "Back").click();
+  await page.clock.runFor(5000);
+  expect(await turns(page).allTextContents()).toEqual(written);
+
+  await button(page, "Play").click();
+  await page.clock.runFor(1500);
+  await expect(turns(page)).toHaveCount(2);
+  await button(page, "Undo").click();
+  await expect(button(page, "Play")).toBeVisible();
+  await page.clock.runFor(5000);
+  await expect(page.locator(".moves")).not.toContainText("3.");
+});
+
+test("AC-4.7: the speed sets how soon each move follows", async ({ page }) => {
+  await page.clock.install();
+  await page.reload();
+  await watch(page, "Random", "Random");
+  await expect(button(page, "Normal")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Fast").click();
+  // The move under way still takes the old time.
+  await page.clock.runFor(1100);
+  const count = async () =>
+    (await turns(page).locator("span:not(:first-child)").allTextContents()).filter(
+      Boolean,
+    ).length;
+  const before = await count();
+  await page.clock.runFor(2000);
+  expect((await count()) - before).toBeGreaterThanOrEqual(4);
+  await button(page, "Slow").click();
+  await page.clock.runFor(500);
+  const slowed = await count();
+  await page.clock.runFor(4000);
+  expect((await count()) - slowed).toBeLessThanOrEqual(2);
+});
+
+test("AC-4.7: Restart and a new game stop the old one", async ({ page }) => {
+  await page.clock.install();
+  await page.reload();
+  await watch(page, "Random", "Greedy");
+  await page.clock.runFor(3500);
+  await button(page, "Restart").click();
+  await expect(turns(page)).toHaveCount(0);
+  await bothSides(page);
+  await page.clock.runFor(5000);
+  await expectShown(page, START);
+  await expect(turns(page)).toHaveCount(0);
+  await expect(button(page, "Pause")).toBeHidden();
+});

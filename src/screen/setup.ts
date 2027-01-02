@@ -64,6 +64,9 @@ export function createSetup(
   const bot = row<BotName>("Bot", "Bot", BOTS, "random");
   const colour = row<Colour | "random">("Colour", "Colour", COLOURS, "w");
 
+  const white = row<BotName>("White", "White bot", BOTS, "greedy");
+  const black = row<BotName>("Black", "Black bot", BOTS, "planner");
+
   /** The kinds of game, and the rows that belong to each. */
   const kinds = [
     {
@@ -77,6 +80,12 @@ export function createSetup(
       text: "Move both sides yourself",
       rows: [],
       setup: (): Setup => ({ kind: "self" }),
+    },
+    {
+      kind: "watch",
+      text: "Watch two bots",
+      rows: [white.element, black.element],
+      setup: (): Setup => ({ kind: "watch", white: white.value, black: black.value }),
     },
   ].map((one) => {
     const label = document.createElement("label");
@@ -117,6 +126,10 @@ export function createSetup(
       if (current.kind === "bot") {
         bot.choose(current.bot);
         colour.choose(current.colour);
+      }
+      if (current.kind === "watch") {
+        white.choose(current.white);
+        black.choose(current.black);
       }
       element.hidden = false;
     },

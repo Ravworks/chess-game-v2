@@ -66,5 +66,12 @@ export const settings = {
   boardMarginPx: 8, // space left between the board and the edge of the screen
   dragStartPx: 5, // a press that moves less than this is a click or tap
   botPauseMs: 350, // a bot does not answer sooner, so that your move can be followed
+  // Bot against bot: how soon each move follows at each speed, in milliseconds (D-1).
+  // The second one is used at first.
+  speeds: [
+    { name: "Slow", ms: 2000 },
+    { name: "Normal", ms: 1000 },
+    { name: "Fast", ms: 400 },
+  ],
   slideMs: 140, // how long a piece slides after a move by two clicks or taps
 } as const;

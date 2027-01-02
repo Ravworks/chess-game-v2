@@ -53,7 +53,15 @@ export function showScreen(parent: HTMLElement): void {
   const show = (state: Match) => {
     const game = gameOf(state);
     const thinking = state.thinking ? botFor(state, game.turn) : null;
-    status.textContent = statusText(game, thinking ?? undefined);
+    const watching = state.setup.kind === "watch";
+    status.textContent = statusText(
+      game,
+      thinking ?? undefined,
+      watching && state.paused,
+    );
+    watch.hidden = !watching || !setup.element.hidden;
+    play.textContent = state.paused ? "Play" : "Pause";
+    play.disabled = Boolean(game.ending);
     undo.disabled = !match.canUndo();
     moves.show(state);
     panel.show(state);
@@ -64,7 +72,7 @@ export function showScreen(parent: HTMLElement): void {
     setup: { kind: "bot", bot: "random", colour: "w" },
     random: seeded(seed()),
     pauseMs: settings.botPauseMs,
-    paceMs: settings.botPauseMs,
+    paceMs: settings.speeds[1].ms,
     changed: (state, change) => {
       if (change === "new" || change === "undo") board.reset(state.you ?? "w");
       if (change !== "thinking" && change !== "waiting") {
@@ -83,10 +91,14 @@ export function showScreen(parent: HTMLElement): void {
     },
     () => {
       closeSetup();
-      match.resume();
+      if (!wasPaused) match.resume();
+      show(match.state);
     },
   );
+  /** Whether "Back" leaves the bots paused, as they were. */
+  let wasPaused = false;
   const open = button("New game", () => {
+    wasPaused = match.state.paused;
     // Bots wait, and the game stays as it is, until "Start" or "Back".
     match.pause();
     // Lets go of a piece that was picked up.
@@ -96,6 +108,7 @@ export function showScreen(parent: HTMLElement): void {
     setup.open(state.setup);
     panel.element.hidden = true;
     controls.hidden = true;
+    watch.hidden = true;
   });
   const undo = button("Undo", () => match.undo());
   const restart = button("Restart", () => match.start());
@@ -103,6 +116,32 @@ export function showScreen(parent: HTMLElement): void {
   const controls = document.createElement("div");
   controls.className = "controls";
   controls.append(open, undo, restart);
+
+  // Only between two bots: pause, and how fast they play.
+  const play = button("Pause", () =>
+    match.state.paused ? match.resume() : match.pause(),
+  );
+  const speeds = document.createElement("div");
+  speeds.className = "speeds";
+  speeds.setAttribute("role", "group");
+  speeds.setAttribute("aria-label", "Speed");
+  const pace = (chosen: string) => {
+    for (const one of speeds.children) {
+      one.setAttribute("aria-pressed", `${one.textContent === chosen}`);
+    }
+  };
+  speeds.append(
+    ...settings.speeds.map(({ name, ms }) =>
+      button(name, () => {
+        match.pace(ms);
+        pace(name);
+      }),
+    ),
+  );
+  pace(settings.speeds[1].name);
+  const watch = document.createElement("div");
+  watch.className = "watch";
+  watch.append(play, speeds);
 
   function closeSetup(): void {
     setup.close();
@@ -112,7 +151,7 @@ export function showScreen(parent: HTMLElement): void {
 
   const below = document.createElement("div");
   below.className = "below";
-  below.append(moves.element, panel.element, setup.element, controls);
+  below.append(moves.element, panel.element, setup.element, controls, watch);
   const game = document.createElement("main");
   game.className = "game";
   game.append(status, board.element, below);
