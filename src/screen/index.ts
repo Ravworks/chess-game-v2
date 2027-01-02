@@ -8,6 +8,7 @@ import {
 } from "../game/index.ts";
 import { settings } from "../settings.ts";
 import { createBoard } from "./board.ts";
+import { pressKeys } from "./keys.ts";
 import "./screen.css";
 import { button } from "./button.ts";
 import { createMoves } from "./moves.ts";
@@ -80,6 +81,7 @@ export function showScreen(parent: HTMLElement): void {
     );
     watch.hidden = !watching || !setup.element.hidden;
     play.textContent = state.paused ? "Play" : "Pause";
+    play.title = `${play.textContent} (Space)`;
     play.disabled = Boolean(game.ending);
     undo.disabled = !match.canUndo();
     last.disabled = !match.lastGame();
@@ -145,6 +147,7 @@ export function showScreen(parent: HTMLElement): void {
     board.highlight(on);
   });
   squares.setAttribute("aria-pressed", "false");
+  squares.title = "Squares (S)";
 
   const draw = button("Arrows", () => {
     const on = draw.getAttribute("aria-pressed") !== "true";
@@ -180,6 +183,8 @@ export function showScreen(parent: HTMLElement): void {
     watch.hidden = true;
   });
   const undo = button("Undo", () => match.undo());
+  undo.title = "Undo (U)";
+  open.title = "New game (N)";
   const restart = button("Restart", () => match.start());
 
   const controls = document.createElement("div");
@@ -234,6 +239,7 @@ export function showScreen(parent: HTMLElement): void {
   top.className = "top";
   top.append(squares, status, draw);
   game.append(top, board.element, below);
+  pressKeys({ u: undo, s: squares, n: open }, play);
   parent.append(game);
   show(match.state);
 }
