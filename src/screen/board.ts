@@ -1,5 +1,6 @@
 // Shows the game and passes on what the player does. It never decides what is
 // allowed: that is src/rules.
+import type { Colour } from "../game/index.ts";
 import {
   type Game,
   type Move,
@@ -24,9 +25,11 @@ type Press = {
   dragging: boolean;
 };
 
-/** The left top corner of a square on a board of 8 by 8, with white at the bottom. */
-function corner(square: Square): { x: number; y: number } {
-  return { x: FILES.indexOf(square.charAt(0)), y: 8 - Number(square.charAt(1)) };
+/** The left top corner of a square on a board of 8 by 8, with `bottom` at the bottom. */
+function cornerFrom(square: Square, bottom: Colour): { x: number; y: number } {
+  const x = FILES.indexOf(square.charAt(0));
+  const y = 8 - Number(square.charAt(1));
+  return bottom === "w" ? { x, y } : { x: 7 - x, y: 7 - y };
 }
 
 const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
@@ -35,20 +38,18 @@ const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
  * The names of the columns along the bottom and of the rows along the left, as used to
  * write down moves. They sit in a corner of the edge squares, under the pieces.
  */
-function drawCoordinates(): SVGGElement {
+function drawCoordinates(group: SVGGElement, bottom: Colour): void {
   const { color, size, inset } = settings.coordinates;
-  const group = svgElement("g", {
-    class: "coordinates",
-    fill: color,
-    "font-size": `${size}`,
-    "aria-hidden": "true",
-  });
+  group.setAttribute("fill", color);
+  group.setAttribute("font-size", `${size}`);
+  group.replaceChildren();
   const label = (name: string, attributes: Record<string, string>) => {
     const text = svgElement("text", attributes);
     text.textContent = name;
     group.append(text);
   };
-  [...FILES].forEach((file, column) => {
+  [...FILES].forEach((file) => {
+    const column = cornerFrom(`${file}1` as Square, bottom).x;
     label(file, {
       x: `${column + 1 - inset}`,
       y: `${8 - inset}`,
@@ -56,9 +57,9 @@ function drawCoordinates(): SVGGElement {
     });
   });
   for (let rank = 1; rank <= 8; rank++) {
-    label(`${rank}`, { x: `${inset}`, y: `${8 - rank + inset}`, dy: "0.75em" });
+    const row = cornerFrom(`a${rank}` as Square, bottom).y;
+    label(`${rank}`, { x: `${inset}`, y: `${row + inset}`, dy: "0.75em" });
   }
-  return group;
 }
 
 const PROMOTIONS: readonly Promotion[] = ["q", "r", "b", "n"];
@@ -72,13 +73,17 @@ export function createBoard(
   yourTurn: () => boolean,
 ): {
   element: SVGSVGElement;
-  show(game: Game, last: Move | null): void;
+  /** `slide` is false when the piece should not be seen to move, as after an undo. */
+  show(game: Game, last: Move | null, slide?: boolean): void;
   /** Writes a number on each of these squares. */
   number(numbers: ReadonlyMap<Square, string>): void;
-  reset(): void;
+  /** Forgets what the player was doing, and puts this colour at the bottom. */
+  reset(bottom: Colour): void;
 } {
   const { colors } = settings;
   let game: Game = newGame();
+  let bottom: Colour = "w";
+  const corner = (square: Square) => cornerFrom(square, bottom);
   /** The squares of the last move: where the piece came from and where it went. */
   let last: readonly Square[] = [];
   /** Whether the move being passed on was dragged, so its piece is there already. */
@@ -102,7 +107,10 @@ export function createBoard(
   }
   const squares = svgElement("g", {});
   const pieces = svgElement("g", {});
-  const coordinates = drawCoordinates();
+  const coordinates = svgElement("g", {
+    class: "coordinates",
+    "aria-hidden": "true",
+  });
   const marks = svgElement("g", { class: "marks" });
   const chooser = svgElement("g", { class: "chooser" });
   const badges = svgElement("g", { class: "badges", "aria-hidden": "true" });
@@ -114,10 +122,7 @@ export function createBoard(
   for (let rank = 8; rank >= 1; rank--) {
     for (const file of FILES) {
       const square = `${file}${rank}` as Square;
-      const { x, y } = corner(square);
       const rectangle = svgElement("rect", {
-        x: `${x}`,
-        y: `${y}`,
         width: "1",
         height: "1",
         "data-square": square,
@@ -125,6 +130,17 @@ export function createBoard(
       rectangles.set(square, rectangle);
       squares.append(rectangle);
     }
+  }
+
+  /** Puts the squares and their names where they are seen from this side. */
+  function turnTo(colour: Colour): void {
+    bottom = colour;
+    for (const [square, rectangle] of rectangles) {
+      const { x, y } = corner(square);
+      rectangle.setAttribute("x", `${x}`);
+      rectangle.setAttribute("y", `${y}`);
+    }
+    drawCoordinates(coordinates, bottom);
   }
 
   function pieceShape(square: Square, piece: Piece): SVGUseElement {
@@ -239,7 +255,13 @@ export function createBoard(
   function squareAt(event: PointerEvent): Square | null {
     const { x, y } = onBoard(event);
     if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
-    return `${FILES.charAt(Math.floor(x))}${8 - Math.floor(y)}` as Square;
+    const column = Math.floor(x);
+    const row = Math.floor(y);
+    return (
+      bottom === "w"
+        ? `${FILES.charAt(column)}${8 - row}`
+        : `${FILES.charAt(7 - column)}${row + 1}`
+    ) as Square;
   }
 
   /** Shows a piece coming from another square. */
@@ -268,11 +290,10 @@ export function createBoard(
     draw();
     const dim = svgElement("rect", { width: "8", height: "8", fill: colors.dim });
     chooser.replaceChildren(dim);
-    const column = corner(to).x;
+    const file = to.charAt(0);
     const inwards = to.charAt(1) === "8" ? -1 : 1;
     PROMOTIONS.forEach((type, i) => {
-      const square =
-        `${FILES.charAt(column)}${Number(to.charAt(1)) + i * inwards}` as Square;
+      const square = `${file}${Number(to.charAt(1)) + i * inwards}` as Square;
       const { x, y } = corner(square);
       const cell = svgElement("rect", {
         x: `${x}`,
@@ -305,16 +326,16 @@ export function createBoard(
   }
 
   /** Shows a game, and slides the piece of the move that led to it. */
-  function show(next: Game, move: Move | null): void {
+  function show(next: Game, move: Move | null, sliding = true): void {
     const king = move && game.position[move.from]?.type === "k";
     game = next;
     last = move ? [move.from, move.to] : [];
     draw();
-    if (!move) return;
+    if (!move || !sliding) return;
     const { from, to } = move;
     if (!draggedThere) slide(from, to);
     // Castling: the king moved two squares, and the rook comes along.
-    const columns = corner(to).x - corner(from).x;
+    const columns = FILES.indexOf(to.charAt(0)) - FILES.indexOf(from.charAt(0));
     if (king && Math.abs(columns) === 2) {
       const rank = from.charAt(1);
       const [start, end] = columns > 0 ? ["h", "f"] : ["a", "d"];
@@ -427,6 +448,7 @@ export function createBoard(
   });
   board.addEventListener("contextmenu", (event) => event.preventDefault());
 
+  turnTo("w");
   draw();
   return {
     element: board,
@@ -461,11 +483,11 @@ export function createBoard(
         }),
       );
     },
-    /** Forgets what the player was doing, for a new game. */
-    reset() {
+    reset(colour) {
       interrupt();
       closeChooser();
       chosen = null;
+      turnTo(colour);
     },
   };
 }

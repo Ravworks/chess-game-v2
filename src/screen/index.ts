@@ -91,8 +91,10 @@ export function showScreen(parent: HTMLElement): void {
     pauseMs: settings.botPauseMs,
     paceMs: settings.botPauseMs,
     changed: (state, change) => {
-      if (change === "new") board.reset();
-      if (change !== "thinking") board.show(gameOf(state), lastMove(state));
+      if (change === "new" || change === "undo") board.reset(state.you ?? "w");
+      if (change !== "thinking" && change !== "waiting") {
+        board.show(gameOf(state), lastMove(state), change !== "undo");
+      }
       show(state);
       if (change === "player" || change === "bot") sounds.play(soundOf(state));
     },
