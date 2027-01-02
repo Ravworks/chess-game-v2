@@ -152,28 +152,20 @@ export function play(
 }
 
 /**
- * The squares a side can move to, were it its turn, and those it guards: where it could
- * take an opposing piece that stood there, also with a pinned piece or in check. Never a
- * king's square, and none once the game is over.
+ * The squares a side guards: where it could take an opposing piece that stood there,
+ * also with a pinned piece or in check. Moving there without taking does not count, so a
+ * pawn guards only its diagonals. Never a king's square, and none once the game is over.
  */
-export function reach(game: Game, colour: Piece["color"]): ReadonlySet<Square> {
+export function guarded(game: Game, colour: Piece["color"]): ReadonlySet<Square> {
   const found = new Set<Square>();
   if (game.ending) return found;
-  const fields = game.fen.split(" ");
-  if (colour !== game.turn) {
-    fields[1] = colour;
-    fields[3] = "-"; // en passant is only for the side whose turn it is
-  }
-  const chess = new Chess(fields.join(" "), { skipValidation: true });
-  for (const { to } of internals(chess)._moves()) found.add(name(to));
+  const chess = new Chess(game.fen);
   for (const file of FILES) {
     for (const rank of RANKS) {
       const square: Square = `${file}${rank}`;
-      if (chess.attackers(square, colour).length > 0) found.add(square);
+      const king = game.position[square]?.type === "k";
+      if (!king && chess.attackers(square, colour).length > 0) found.add(square);
     }
-  }
-  for (const [square, piece] of Object.entries(game.position)) {
-    if (piece.type === "k") found.delete(square as Square);
   }
   return found;
 }

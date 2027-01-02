@@ -25,15 +25,12 @@ export const settings = {
     ring: 0.44, // radius around a piece that can be taken
     ringWidth: 0.09,
   },
-  // The squares each side can move to or guards. Their look is the human's to choose
-  // later (D-1).
+  // The squares each side guards, as a tint (D-14).
   highlights: {
     yours: "#6d3fc4",
     theirs: "#e0701b",
     tintOpacity: 0.5,
     edge: 0.1, // left free around a tint on the last move, as a part of a square
-    corner: 0.34, // the sides of a corner's triangle
-    frameWidth: 0.08,
   },
   // The arrows you draw. Lengths are parts of a square.
   arrows: {

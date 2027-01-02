@@ -35,6 +35,7 @@ One player who knows chess, on a desktop or a phone.
   yourself, and disappear when a move is played.
 - Scrolling through a replay of the last game, also one of bot against bot
 - Simple sounds
+- A button that tints the squares each side guards
 
 ## Out of scope
 - Multiplayer, accounts, strong bots
@@ -70,5 +71,5 @@ One player who knows chess, on a desktop or a phone.
 | 2 | **Rules:** all official rules with turns, highlighted legal moves, check, checkmate, draws and simple sounds. You move both sides. | ✓ |
 | 3 | **Bots:** play white against Random, Greedy or Planner, and see their scored options | ✓ |
 | 4 | **Game setup:** start as white, black or random (black is at the bottom when you play it), or watch bot against bot with a pace control, move list, undo and restart | ✓ |
-| 5 | **Planning and replay:** draw arrows, scroll through the last game, and a toggle that shows the squares you can move to in one turn and, highlighted differently, those your opponent can move to in their next turn | |
+| 5 | **Planning and replay:** draw arrows, scroll through the last game, and a toggle that tints the squares you guard and, differently, those your opponent guards | ✓ |
 | 6 | **Polish:** refine look, sound and animation where needed, by choosing from options | |

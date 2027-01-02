@@ -3,17 +3,17 @@
 import type { Colour } from "../game/index.ts";
 import {
   type Game,
+  guarded,
   type Move,
   movesFrom,
   newGame,
   type Piece,
   type Promotion,
-  reach,
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import { createArrows } from "./arrows.ts";
-import { highlight, type Style } from "./highlights.ts";
+import { highlight } from "./highlights.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
 import { svgElement } from "./svg.ts";
 
@@ -80,8 +80,8 @@ export function createBoard(
   show(game: Game, last: Move | null, slide?: boolean): void;
   /** Writes a number on each of these squares. */
   number(numbers: ReadonlyMap<Square, string>): void;
-  /** Highlights the squares each side can move to or guards, or null for none. */
-  highlight(style: Style | null): void;
+  /** Highlights the squares each side guards, or not. */
+  highlight(on: boolean): void;
   /** While on, dragging with a finger or the left button draws arrows. */
   drawArrows(on: boolean): void;
   /** Forgets what the player was doing, and puts this colour at the bottom. */
@@ -96,7 +96,7 @@ export function createBoard(
   /** Whether the move being passed on was dragged, so its piece is there already. */
   let draggedThere = false;
   let chosen: Square | null = null;
-  let style: Style | null = null;
+  let highlighting = false;
   let press: Press | null = null;
   /** Whether a drag draws an arrow, with a finger or the left button too. */
   let arrowsOn = false;
@@ -260,13 +260,12 @@ export function createBoard(
 
   /** "Yours" is the side at the bottom. */
   function highlightSquares(marked: Square | null): void {
-    if (!style) {
+    if (!highlighting) {
       highlights.replaceChildren();
       return;
     }
-    const yours = reach(game, bottom);
-    const theirs = reach(game, bottom === "w" ? "b" : "w");
-    const shown = style;
+    const yours = guarded(game, bottom);
+    const theirs = guarded(game, bottom === "w" ? "b" : "w");
     highlights.replaceChildren(
       ...[...rectangles.keys()].flatMap((square) => {
         const sides = [
@@ -276,7 +275,7 @@ export function createBoard(
         // The colour of the last move and of the chosen square stays around a tint.
         const edge =
           square === marked || last.includes(square) ? settings.highlights.edge : 0;
-        return highlight(shown, square, corner(square), sides, edge);
+        return highlight(square, corner(square), sides, edge);
       }),
     );
   }
@@ -564,8 +563,8 @@ export function createBoard(
       chosen = null;
       colourSquares();
     },
-    highlight(next) {
-      style = next;
+    highlight(on) {
+      highlighting = on;
       colourSquares();
     },
     reset(colour) {

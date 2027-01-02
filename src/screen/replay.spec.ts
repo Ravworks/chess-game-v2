@@ -67,7 +67,7 @@ test("AC-5.7, AC-5.8: the buttons step through the last game", async ({ page }, 
   await expectShown(page, after(["f2", "f3"], ["e7", "e5"]));
   // The squares work here too.
   await page.getByRole("button", { name: /^Squares/ }).click();
-  await expect(page.locator("[data-reach]")).not.toHaveCount(0);
+  await expect(page.locator("[data-guarded]")).not.toHaveCount(0);
   await save(page, info.project.name, "replay");
 });
 

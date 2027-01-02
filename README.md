@@ -11,7 +11,7 @@ square. "New game" lets you choose a bot and your colour (white, black or random
 both sides yourself, or watch two bots with pause and three speeds. The moves are listed,
 "Undo" takes a move back (against a bot, its answer too) and "Restart" starts the same
 game again. A bot shows its 5 best options and their scores, and numbers the best 3 on the
-board. "Squares" highlights what each side can move to or guards, in three styles in turn.
+board. "Squares" tints what each side guards: where it could take a piece.
 To plan, drag with the right mouse button, or press "Arrows" and drag. "Replay" steps
 through the last game that ended or that you left. Moves make a sound after your first
 click or tap.

@@ -10,7 +10,6 @@ import { settings } from "../settings.ts";
 import { createBoard } from "./board.ts";
 import "./screen.css";
 import { button } from "./button.ts";
-import type { Style } from "./highlights.ts";
 import { createMoves } from "./moves.ts";
 import { createPanel, numbered } from "./panel.ts";
 import { createReplay, type View } from "./replay.ts";
@@ -140,22 +139,12 @@ export function showScreen(parent: HTMLElement): void {
     replay.open(record);
   });
 
-  // Off, then each of the three styles in turn, until the human has chosen one.
-  const styles: readonly (Style | null)[] = [null, "tint", "corners", "frames"];
-  let style = 0;
   const squares = button("Squares", () => {
-    style = (style + 1) % styles.length;
-    showStyle();
+    const on = squares.getAttribute("aria-pressed") !== "true";
+    squares.setAttribute("aria-pressed", `${on}`);
+    board.highlight(on);
   });
-  const named = document.createElement("small");
-  squares.append(named);
-  function showStyle(): void {
-    const chosen = styles[style] ?? null;
-    named.textContent = chosen ?? "off";
-    squares.setAttribute("aria-pressed", `${chosen !== null}`);
-    board.highlight(chosen);
-  }
-  showStyle();
+  squares.setAttribute("aria-pressed", "false");
 
   const draw = button("Arrows", () => {
     const on = draw.getAttribute("aria-pressed") !== "true";
