@@ -69,6 +69,6 @@ One player who knows chess, on a desktop or a phone.
 | 1 | **Board:** all pieces in place, and any piece moves to any square, at the private link | ✓ |
 | 2 | **Rules:** all official rules with turns, highlighted legal moves, check, checkmate, draws and simple sounds. You move both sides. | ✓ |
 | 3 | **Bots:** play white against Random, Greedy or Planner, and see their scored options | ✓ |
-| 4 | **Game setup:** start as white, black or random (black is at the bottom when you play it), or watch bot against bot with a pace control, move list, undo and restart | |
+| 4 | **Game setup:** start as white, black or random (black is at the bottom when you play it), or watch bot against bot with a pace control, move list, undo and restart | ✓ |
 | 5 | **Planning and replay:** draw arrows, scroll through the last game, and a toggle that shows the squares you can move to in one turn and, highlighted differently, those your opponent can move to in their next turn | |
 | 6 | **Polish:** refine look, sound and animation where needed, by choosing from options | |
