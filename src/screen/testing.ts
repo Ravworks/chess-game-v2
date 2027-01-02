@@ -15,14 +15,16 @@ export const START = Object.fromEntries(
   }),
 ) as Record<string, string>;
 
-/** The middle of a square on the screen, with white at the bottom. */
-export async function centre(page: Page, square: Square) {
+/** The middle of a square on the screen, seen from the colour at the bottom. */
+export async function centre(page: Page, square: Square, bottom: "w" | "b" = "w") {
   const box = await page.locator(".board").boundingBox();
   if (!box) throw new Error("there is no board");
   const size = box.width / 8;
+  const column = "abcdefgh".indexOf(square.charAt(0));
+  const row = 8 - Number(square.charAt(1));
   return {
-    x: box.x + ("abcdefgh".indexOf(square.charAt(0)) + 0.5) * size,
-    y: box.y + (8 - Number(square.charAt(1)) + 0.5) * size,
+    x: box.x + ((bottom === "w" ? column : 7 - column) + 0.5) * size,
+    y: box.y + ((bottom === "w" ? row : 7 - row) + 0.5) * size,
     size,
   };
 }
@@ -31,32 +33,41 @@ export async function centre(page: Page, square: Square) {
  * Which piece the screen shows on which square. It is read from where each piece is
  * drawn, with which shape and in which colour, not from what the code says about it.
  */
-export function shown(page: Page): Promise<Record<string, string>> {
-  return page.evaluate((colors) => {
-    const rgb = (hex: string) =>
-      `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
-    const board = document.querySelector(".board") as Element;
-    for (const animation of document.getAnimations()) animation.finish();
-    const area = board.getBoundingClientRect();
-    const size = area.width / 8;
-    const found: Record<string, string> = {};
-    for (const piece of board.querySelectorAll("use[data-at]")) {
-      const box = piece.getBoundingClientRect();
-      const column = Math.floor((box.x + box.width / 2 - area.x) / size);
-      const row = Math.floor((box.y + box.height / 2 - area.y) / size);
-      const square = `${"abcdefgh".charAt(column)}${8 - row}`;
-      if (found[square]) throw new Error(`two pieces are shown on ${square}`);
-      const fill = getComputedStyle(piece).fill;
-      const color =
-        fill === rgb(colors.whitePiece)
-          ? "w"
-          : fill === rgb(colors.blackPiece)
-            ? "b"
-            : fill;
-      found[square] = `${color}${piece.getAttribute("href")?.replace("#shape-", "")}`;
-    }
-    return found;
-  }, settings.colors);
+export function shown(
+  page: Page,
+  bottom: "w" | "b" = "w",
+): Promise<Record<string, string>> {
+  return page.evaluate(
+    ({ colors, bottom }) => {
+      const rgb = (hex: string) =>
+        `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+      const board = document.querySelector(".board") as Element;
+      for (const animation of document.getAnimations()) animation.finish();
+      const area = board.getBoundingClientRect();
+      const size = area.width / 8;
+      const found: Record<string, string> = {};
+      for (const piece of board.querySelectorAll("use[data-at]")) {
+        const box = piece.getBoundingClientRect();
+        const column = Math.floor((box.x + box.width / 2 - area.x) / size);
+        const row = Math.floor((box.y + box.height / 2 - area.y) / size);
+        const square =
+          bottom === "w"
+            ? `${"abcdefgh".charAt(column)}${8 - row}`
+            : `${"abcdefgh".charAt(7 - column)}${row + 1}`;
+        if (found[square]) throw new Error(`two pieces are shown on ${square}`);
+        const fill = getComputedStyle(piece).fill;
+        const color =
+          fill === rgb(colors.whitePiece)
+            ? "w"
+            : fill === rgb(colors.blackPiece)
+              ? "b"
+              : fill;
+        found[square] = `${color}${piece.getAttribute("href")?.replace("#shape-", "")}`;
+      }
+      return found;
+    },
+    { colors: settings.colors, bottom },
+  );
 }
 
 export async function expectShown(page: Page, expected: Record<string, string>) {
@@ -172,7 +183,24 @@ export async function handFor(page: Page, hasTouch: boolean) {
   return { touch, hand: touch ? finger(page, touch) : mouse(page) };
 }
 
+/** Starts a game against a bot through the setup. */
+export async function against(
+  page: Page,
+  bot: "Random" | "Greedy" | "Planner",
+  colour: "White" | "Black" | "Random" = "White",
+) {
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.getByRole("radio", { name: "Play against a bot" }).check();
+  const press = (group: string, name: string) =>
+    page.getByRole("group", { name: group }).getByRole("button", { name }).click();
+  await press("Bot", bot);
+  await press("Colour", colour);
+  await page.getByRole("button", { name: "Start" }).click();
+}
+
 /** Chooses to move both sides, as milestone 2 did. */
 export async function bothSides(page: Page) {
-  await page.getByRole("button", { name: "Yourself" }).click();
+  await page.getByRole("button", { name: "New game" }).click();
+  await page.getByRole("radio", { name: "Move both sides yourself" }).check();
+  await page.getByRole("button", { name: "Start" }).click();
 }

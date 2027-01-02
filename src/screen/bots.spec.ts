@@ -2,6 +2,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { settings } from "../settings.ts";
 import {
+  against,
   bothSides,
   expectShown,
   type Hand,
@@ -19,7 +20,7 @@ test.beforeEach(async ({ page, hasTouch }) => {
 });
 
 const status = (page: Page) => page.getByRole("status");
-const opponent = (page: Page, name: string) => page.getByRole("button", { name });
+const button = (page: Page, name: string) => page.getByRole("button", { name });
 const options = (page: Page) => page.locator(".panel li");
 
 async function move(page: Page, from: "e2" | "d2" | "a2", to: "e4" | "d4" | "a3") {
@@ -28,7 +29,6 @@ async function move(page: Page, from: "e2" | "d2" | "a2", to: "e4" | "d4" | "a3"
 }
 
 test("AC-3.3: the page starts against Random, which answers", async ({ page }, info) => {
-  await expect(opponent(page, "Random")).toHaveAttribute("aria-pressed", "true");
   await move(page, "e2", "e4");
   await expect(status(page)).toHaveText("White to move");
   const position = await shown(page);
@@ -39,6 +39,7 @@ test("AC-3.3: the page starts against Random, which answers", async ({ page }, i
   await expect(options(page)).toHaveCount(settings.options);
   await expect(options(page).first()).toHaveAttribute("aria-current", "true");
   await expect(options(page).first()).toContainText("5%");
+  await expect(page.locator(".panel h2")).toHaveText("Random: chance of each move");
   await page.screenshot({
     path: `artifacts/screenshots/${info.project.name}-random.png`,
     animations: "disabled",
@@ -59,7 +60,7 @@ test("AC-3.8: the same seed gives the same reply", async ({ page }) => {
 test("AC-3.10: you cannot move for the bot", async ({ page }) => {
   await page.clock.install();
   await page.reload();
-  await opponent(page, "Greedy").click();
+  await against(page, "Greedy");
   await move(page, "e2", "e4");
   await expect(status(page)).toHaveText("Greedy is thinking…");
   await tap(hand, page, "e7");
@@ -76,19 +77,20 @@ test("AC-3.10: another opponent calls off the bot's move", async ({ page }) => {
   await page.reload();
   await move(page, "e2", "e4");
   await expect(status(page)).toContainText("thinking");
-  await opponent(page, "Greedy").click();
+  await against(page, "Greedy");
   await page.clock.runFor(2000);
   await expect(status(page)).toHaveText("White to move");
   await expectShown(page, START);
   await expect(options(page)).toHaveCount(0);
 });
 
-test("AC-3.10: New game during a game calls off the bot's move", async ({ page }) => {
-  const again = opponent(page, "New game");
+test("AC-3.10: Restart during a game calls off the bot's move", async ({ page }) => {
+  const again = button(page, "Restart");
+  const undo = button(page, "Undo");
   await page.clock.install();
   await page.reload();
-  await expect(again).toBeHidden();
-  await opponent(page, "Greedy").click();
+  await expect(undo).toBeDisabled();
+  await against(page, "Greedy");
   await move(page, "e2", "e4");
   await expect(status(page)).toHaveText("Greedy is thinking…");
   await again.click();
@@ -96,20 +98,24 @@ test("AC-3.10: New game during a game calls off the bot's move", async ({ page }
   await expect(status(page)).toHaveText("White to move");
   await expectShown(page, START);
   await expect(options(page)).toHaveCount(0);
-  await expect(opponent(page, "Greedy")).toHaveAttribute("aria-pressed", "true");
-  await expect(again).toBeHidden();
-  // Also between moves, and the bot answers in the new game.
+  await expect(undo).toBeDisabled();
+  // Also between moves, and the same bot answers in the new game.
   await move(page, "d2", "d4");
   await page.clock.runFor(1000);
   await expect(options(page)).toHaveCount(settings.options);
+  await expect(page.locator(".panel h2")).toContainText("Greedy");
   await again.click();
   await expectShown(page, START);
 });
 
-test("AC-3.3: choosing the same opponent keeps the game", async ({ page }) => {
+test("AC-4.2: Back keeps the game", async ({ page }) => {
   await move(page, "e2", "e4");
   await expect(status(page)).toHaveText("White to move");
-  await opponent(page, "Random").click();
+  const position = await shown(page);
+  await button(page, "New game").click();
+  await expect(options(page).first()).toBeHidden();
+  await button(page, "Back").click();
+  await expectShown(page, position);
   await expect(options(page)).toHaveCount(settings.options);
   await bothSides(page);
   await expectShown(page, START);
@@ -121,7 +127,7 @@ test("AC-3.12: everything fits without scrolling", async ({ page }) => {
   await expect(options(page)).toHaveCount(settings.options);
   const view = page.viewportSize();
   if (!view) throw new Error("there is no screen");
-  for (const part of [".board", ".status", ".opponents", ".panel", ".controls"]) {
+  for (const part of [".board", ".status", ".moves", ".panel", ".controls"]) {
     const box = await page.locator(part).boundingBox();
     if (!box) throw new Error(`${part} is not shown`);
     expect(box.x, part).toBeGreaterThanOrEqual(0);
@@ -140,7 +146,7 @@ test("AC-3.12: everything fits without scrolling", async ({ page }) => {
 test("AC-3.7: 5 options with bars, and the best 3 numbered on the board", async ({
   page,
 }, info) => {
-  await opponent(page, "Greedy").click();
+  await against(page, "Greedy");
   await move(page, "e2", "e4");
   await expect(options(page)).toHaveCount(5);
   await expect(page.locator(".panel .bar")).toHaveCount(5);

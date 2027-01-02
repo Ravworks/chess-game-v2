@@ -1,17 +1,20 @@
 import {
+  botFor,
   createMatch,
   gameOf,
   lastMove,
   type Match,
-  type Setup,
   seeded,
 } from "../game/index.ts";
 import { settings } from "../settings.ts";
 import { createBoard } from "./board.ts";
 import "./screen.css";
+import { button } from "./button.ts";
+import { createMoves } from "./moves.ts";
 import { createPanel, numbered } from "./panel.ts";
+import { createSetup } from "./setup.ts";
 import { createSounds, type Sound } from "./sounds.ts";
-import { OPPONENTS, type Opponent, statusText } from "./status.ts";
+import { statusText } from "./status.ts";
 
 /** What a move sounds like: the most important thing that happened. */
 function soundOf(match: Match): Sound {
@@ -27,12 +30,6 @@ function seed(): number {
   return given === null ? Math.floor(Math.random() * 2 ** 32) : Number(given);
 }
 
-const setupFor = (opponent: Opponent): Setup =>
-  opponent === "self" ? { kind: "self" } : { kind: "bot", bot: opponent, colour: "w" };
-
-const opponentOf = ({ setup }: Match): Opponent =>
-  setup.kind === "bot" ? setup.bot : "self";
-
 export function showScreen(parent: HTMLElement): void {
   parent.style.background = settings.colors.background;
   parent.style.setProperty("--board-margin", `${settings.boardMarginPx}px`);
@@ -44,13 +41,6 @@ export function showScreen(parent: HTMLElement): void {
   const status = document.createElement("p");
   status.className = "status";
   status.setAttribute("role", "status");
-  const button = (text: string) => {
-    const element = document.createElement("button");
-    element.type = "button";
-    element.textContent = text;
-    return element;
-  };
-  const again = button("New game");
 
   const sounds = createSounds();
   // Before the board hears of the click or tap, so that its move can be heard.
@@ -58,35 +48,20 @@ export function showScreen(parent: HTMLElement): void {
     document.addEventListener(type, () => sounds.unlock(), { capture: true });
   }
 
-  const opponents = document.createElement("div");
-  opponents.className = "opponents";
-  opponents.setAttribute("role", "group");
-  opponents.setAttribute("aria-label", "Opponent");
-  const choices = (Object.keys(OPPONENTS) as Opponent[]).map((opponent) => {
-    const element = button(OPPONENTS[opponent]);
-    element.addEventListener("click", () => {
-      // The one already chosen does nothing, so that no game is lost by accident.
-      if (opponentOf(match.state) !== opponent) match.start(setupFor(opponent));
-    });
-    opponents.append(element);
-    return { opponent, element };
-  });
-
   const panel = createPanel();
+  const moves = createMoves();
   const show = (state: Match) => {
-    const thinking = state.thinking ? opponentOf(state) : undefined;
-    status.textContent = statusText(gameOf(state), thinking);
-    // Once a move is made, during the game and after it.
-    again.hidden = !state.history.length;
-    for (const { opponent, element } of choices) {
-      element.setAttribute("aria-pressed", `${opponent === opponentOf(state)}`);
-    }
+    const game = gameOf(state);
+    const thinking = state.thinking ? botFor(state, game.turn) : null;
+    status.textContent = statusText(game, thinking ?? undefined);
+    undo.disabled = !match.canUndo();
+    moves.show(state);
     panel.show(state);
     board.number(numbered(state));
   };
 
   const match = createMatch({
-    setup: setupFor("random"),
+    setup: { kind: "bot", bot: "random", colour: "w" },
     random: seeded(seed()),
     pauseMs: settings.botPauseMs,
     paceMs: settings.botPauseMs,
@@ -100,14 +75,47 @@ export function showScreen(parent: HTMLElement): void {
     },
   });
   const board = createBoard(match.play, match.yourTurn);
-  again.addEventListener("click", () => match.start());
-  show(match.state);
+
+  const setup = createSetup(
+    (chosen) => {
+      closeSetup();
+      match.start(chosen);
+    },
+    () => {
+      closeSetup();
+      match.resume();
+    },
+  );
+  const open = button("New game", () => {
+    // Bots wait, and the game stays as it is, until "Start" or "Back".
+    match.pause();
+    // Lets go of a piece that was picked up.
+    const { state } = match;
+    board.reset(state.you ?? "w");
+    board.show(gameOf(state), lastMove(state), false);
+    setup.open(state.setup);
+    panel.element.hidden = true;
+    controls.hidden = true;
+  });
+  const undo = button("Undo", () => match.undo());
+  const restart = button("Restart", () => match.start());
 
   const controls = document.createElement("div");
   controls.className = "controls";
-  controls.append(again);
+  controls.append(open, undo, restart);
+
+  function closeSetup(): void {
+    setup.close();
+    panel.element.hidden = false;
+    controls.hidden = false;
+  }
+
+  const below = document.createElement("div");
+  below.className = "below";
+  below.append(moves.element, panel.element, setup.element, controls);
   const game = document.createElement("main");
   game.className = "game";
-  game.append(status, board.element, opponents, panel.element, controls);
+  game.append(status, board.element, below);
   parent.append(game);
+  show(match.state);
 }
