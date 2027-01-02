@@ -7,8 +7,11 @@ directs.
 ## Try it
 Open [Chess](https://claude.ai/artifact/GpaQbivM4yDeamFESBPHLH), a private link, on a desktop or a
 phone. You play white against Random: drag a piece, or click or tap it and then a marked
-square. Choose Greedy or Planner below the board, or Yourself to move both sides. After each
-of its moves, a bot shows its 5 best options and their scores, and numbers the best 3 on the board. Moves make a sound after your first click or tap.
+square. "New game" lets you choose a bot and your colour (white, black or random), move
+both sides yourself, or watch two bots with pause and three speeds. The moves are listed,
+"Undo" takes a move back (against a bot, its answer too) and "Restart" starts the same
+game again. A bot shows its 5 best options and their scores, and numbers the best 3 on the
+board. Moves make a sound after your first click or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game
 from the code instead: `scripts/setup && npm start`, and open the address it prints.
