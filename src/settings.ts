@@ -88,5 +88,20 @@ export const settings = {
     { name: "Fast", ms: 400 },
   ],
   wheelStepPx: 50, // how far the wheel turns for one step of a replay
-  slideMs: 140, // how long a piece slides after a move by two clicks or taps
+  // The ways a piece can move, to compare in "Options" (D-1). The first one is used at
+  // first. `ms` is how long a piece travels, `fade` lets a taken piece fade away, and
+  // `lift` is how much a piece grows while it is held or travels (1 is not at all).
+  movements: {
+    quick: { name: "Quick", ms: 140, easing: "ease-out", fade: false, lift: 1 },
+    soft: {
+      name: "Soft",
+      ms: 280,
+      easing: "cubic-bezier(0.45, 0, 0.2, 1)",
+      fade: true,
+      lift: 1,
+    },
+    lift: { name: "Lift", ms: 250, easing: "ease-in-out", fade: true, lift: 1.22 },
+  },
+  settleMs: 130, // how long a lifted piece takes to come down after a drag
+  shadowOpacity: 0.28, // under a lifted piece
 } as const;

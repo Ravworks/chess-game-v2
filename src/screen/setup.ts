@@ -11,12 +11,13 @@ const BOTS = Object.fromEntries(
 
 const COLOURS = { w: "White", b: "Black", random: "Random" } as const;
 
-/** One row of buttons, of which one is pressed. */
-function row<Value extends string>(
+/** One row of buttons, of which one is pressed. `picked` hears of each press. */
+export function row<Value extends string>(
   label: string,
   name: string,
   values: Record<Value, string>,
   start: Value,
+  picked?: (value: Value) => void,
 ) {
   let value = start;
   const element = document.createElement("div");
@@ -27,7 +28,10 @@ function row<Value extends string>(
   text.textContent = `${label}:`;
   element.append(text);
   const buttons = (Object.keys(values) as Value[]).map((one) => {
-    const chosen = button(values[one], () => choose(one));
+    const chosen = button(values[one], () => {
+      choose(one);
+      picked?.(one);
+    });
     element.append(chosen);
     return { one, chosen };
   });

@@ -1,0 +1,166 @@
+// "Options": the ways of moving.
+import { expect, type Page, test } from "@playwright/test";
+import type { Square } from "../rules/index.ts";
+import { settings } from "../settings.ts";
+import {
+  after,
+  against,
+  bothSides,
+  drag,
+  expectShown,
+  type Hand,
+  handFor,
+  START,
+  tap,
+} from "./testing.ts";
+
+let hand: Hand;
+
+test.beforeEach(async ({ page, hasTouch }) => {
+  // Note how long each movement on the screen takes.
+  await page.addInitScript(() => {
+    const moved: { what: string; ms: number }[] = [];
+    Object.assign(window, { moved });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const what =
+        this.tagName === "ellipse"
+          ? "shadow"
+          : this.hasAttribute("data-taken")
+            ? "fade"
+            : "piece";
+      const ms = typeof options === "number" ? options : Number(options?.duration);
+      moved.push({ what, ms });
+      return animate.call(this, frames, options);
+    };
+  });
+  await page.goto("/?seed=1");
+  ({ hand } = await handFor(page, hasTouch));
+});
+
+/** What moved since the last time this was asked, such as "piece 140". */
+const moved = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { moved: { what: string; ms: number }[] }).moved
+      .splice(0)
+      .map(({ what, ms }) => `${what} ${ms}`)
+      .sort(),
+  );
+
+const press = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+async function choose(page: Page, name: "Quick" | "Soft" | "Lift") {
+  await press(page, "Options").click();
+  await press(page, name).click();
+  await press(page, "Done").click();
+  await moved(page);
+}
+
+async function playAll(page: Page, moves: string) {
+  for (const move of moves.split(" ")) {
+    await tap(hand, page, move.slice(0, 2) as Square);
+    await tap(hand, page, move.slice(2, 4) as Square);
+  }
+}
+
+const { quick, soft, lift } = settings.movements;
+
+test("AC-6.7: no way of moving takes longer than 0.3 seconds", () => {
+  for (const { ms } of Object.values(settings.movements)) {
+    expect(ms).toBeLessThanOrEqual(300);
+  }
+});
+
+test("AC-6.7: Quick slides, Soft also fades a taken piece, and Lift adds a shadow", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await playAll(page, "e2e4 d7d5");
+  await moved(page);
+  await playAll(page, "e4d5");
+  expect(await moved(page)).toEqual([`piece ${quick.ms}`]);
+  await choose(page, "Soft");
+  await playAll(page, "d8d5");
+  expect(await moved(page)).toEqual([`fade ${soft.ms}`, `piece ${soft.ms}`]);
+  await press(page, "Undo").click();
+  await choose(page, "Lift");
+  await playAll(page, "d8d5");
+  expect(await moved(page)).toEqual([
+    `fade ${lift.ms}`,
+    `piece ${lift.ms}`,
+    `shadow ${lift.ms}`,
+  ]);
+  await expect(page.locator("[data-taken]")).toHaveCount(0);
+});
+
+test("AC-6.7: en passant fades the pawn beside, and a dragged piece comes down", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await choose(page, "Lift");
+  await playAll(page, "e2e4 a7a6 e4e5 d7d5");
+  await moved(page);
+  await drag(hand, page, "e5", "d6");
+  expect(await moved(page)).toEqual([`fade ${lift.ms}`, `piece ${settings.settleMs}`]);
+  await expect(page.locator(".shadows > *")).toHaveCount(0);
+});
+
+test("AC-6.7: Lift holds up a chosen piece, and puts it down again", async ({ page }) => {
+  await bothSides(page);
+  await choose(page, "Lift");
+  await tap(hand, page, "e2");
+  await expect(page.locator(".shadows > *")).toHaveCount(1);
+  await tap(hand, page, "e2");
+  await expect(page.locator(".shadows > *")).toHaveCount(0);
+  await expectShown(page, START);
+});
+
+test("AC-6.7: a piece that still moves does not hold up the next press", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await choose(page, "Soft");
+  await playAll(page, "e2e4 e7e5 g1f3");
+  await expectShown(page, after(["e2", "e4"], ["e7", "e5"], ["g1", "f3"]));
+});
+
+test("AC-6.4: Options starts with what the game has, and a choice shows itself", async ({
+  page,
+}) => {
+  await press(page, "Options").click();
+  await expect(press(page, "Quick")).toHaveAttribute("aria-pressed", "true");
+  await moved(page);
+  await press(page, "Lift").click();
+  // Before the first move, a knight shows it.
+  expect(await moved(page)).toEqual([`piece ${lift.ms}`, `shadow ${lift.ms}`]);
+  await press(page, "Done").click();
+  await expectShown(page, START);
+  await press(page, "Options").click();
+  await expect(press(page, "Lift")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("AC-6.4: Options leaves the game as it is, and bots wait", async ({ page }) => {
+  await against(page, "Random", "Black");
+  await expect(page.getByRole("status")).toHaveText("Black to move");
+  const before = await page.locator(".moves").innerText();
+  await press(page, "Options").click();
+  await press(page, "Soft").click();
+  await press(page, "Done").click();
+  expect(await page.locator(".moves").innerText()).toBe(before);
+  await press(page, "New game").click();
+  await page.getByRole("radio", { name: "Watch two bots" }).check();
+  await press(page, "Start").click();
+  await press(page, "Options").click();
+  const waiting = await page
+    .locator("[data-piece]")
+    .evaluateAll((all) => all.map((one) => one.getAttribute("data-at")).join());
+  await page.waitForTimeout(1300);
+  expect(
+    await page
+      .locator("[data-piece]")
+      .evaluateAll((all) => all.map((one) => one.getAttribute("data-at")).join()),
+  ).toBe(waiting);
+  await press(page, "Done").click();
+  await expect(press(page, "Pause")).toBeVisible();
+});

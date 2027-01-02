@@ -292,9 +292,12 @@ test("a move by two taps slides briefly, and a drag does not", async ({ page }) 
   expect(await started()).toEqual([]);
   await tap(hand, page, "e7");
   await tap(hand, page, "e5");
-  await expect
-    .poll(started)
-    .toEqual([{ at: "e5", options: { duration: settings.slideMs, easing: "ease-out" } }]);
+  await expect.poll(started).toEqual([
+    {
+      at: "e5",
+      options: { duration: settings.movements.quick.ms, easing: "ease-out" },
+    },
+  ]);
 });
 
 test("a long press on the board opens no menu", async ({ page }) => {
