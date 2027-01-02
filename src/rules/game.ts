@@ -10,6 +10,8 @@ export type Move = {
   readonly promotion?: Promotion;
   /** Takes a piece, also en passant, where that piece is not on `to`. */
   readonly capture: boolean;
+  /** The type of the piece taken. */
+  readonly captured?: Piece["type"];
 };
 
 export type Ending =
@@ -40,21 +42,33 @@ export type Game = {
 type InternalMove = {
   from: number;
   to: number;
-  captured?: string;
+  captured?: Piece["type"];
   promotion?: Promotion;
+  piece: Piece["type"];
 };
 type Internals = {
-  _moves(): InternalMove[];
+  _moves(options?: { legal: boolean }): InternalMove[];
+  _isKingAttacked(color: Piece["color"]): boolean;
   _makeMove(move: InternalMove): void;
+  _undoMove(): unknown;
 };
 const internals = (chess: Chess) => chess as unknown as Internals;
 
 /** chess.js counts squares in rows of 16, starting at a8. */
-const name = (index: number) => `${FILES[index & 7]}${8 - (index >> 4)}` as Square;
+const NAMES = Array.from(
+  { length: 128 },
+  (_, index) => `${FILES[index & 7]}${8 - (index >> 4)}` as Square,
+);
+const name = (index: number) => NAMES[index] as Square;
 
 function toMove({ from, to, promotion, captured }: InternalMove): Move {
-  const move = { from: name(from), to: name(to), capture: Boolean(captured) };
-  return promotion ? { ...move, promotion } : move;
+  return {
+    from: name(from),
+    to: name(to),
+    capture: Boolean(captured),
+    ...(captured && { captured }),
+    ...(promotion && { promotion }),
+  };
 }
 
 function ending(
@@ -135,4 +149,127 @@ export function play(
   if (!internal) return game;
   internals(chess)._makeMove(internal);
   return describe(chess, game.seen);
+}
+
+/** Every legal move, and none once the game is over. */
+export function allMoves(game: Game): readonly Move[] {
+  return game.moves;
+}
+
+/** A legal move as it is written down, such as "Nxe5" or "O-O". */
+export function notation(game: Game, { from, to, promotion }: Move): string {
+  const chess = new Chess(game.fen);
+  return chess.move(promotion ? { from, to, promotion } : { from, to }).san;
+}
+
+/** A move of a search, which also tells what moves: it helps to choose what to try. */
+export type SearchMove = Move & { readonly piece: Piece["type"] };
+
+/**
+ * A copy of a game for looking ahead. It is changed by each move and changed back by
+ * undo. It is fast because it does not work out endings, which `play` does, and only
+ * checks that a move is legal when the move is made.
+ */
+export type Search = {
+  /**
+   * The moves to try, some of which may leave the own king in check, which `make` tells.
+   * With `gaining`, only those that take a piece or turn a pawn into another one.
+   */
+  moves(gaining?: boolean): readonly SearchMove[];
+  /**
+   * Plays a move that the last call of `moves` for this position gave. False, and nothing
+   * changes, if it is not legal.
+   */
+  make(move: Move): boolean;
+  undo(): void;
+  inCheck(): boolean;
+  /**
+   * Whether the game would end here as a draw by too little material, repetition or the
+   * 50 move rule. Checkmate and stalemate show in the moves instead.
+   */
+  drawn(): boolean;
+};
+
+type Board = { _board: (Piece | undefined)[] };
+
+// chess.js also keeps a number for each position, to find repetitions, and working that
+// out takes most of its time. A search does not use it, so these replace the parts of
+// chess.js that would. The perft tests of the search fail if chess.js changes them.
+const FASTER = {
+  _pieceKey: () => 0n,
+  _epKey: () => 0n,
+  _castlingKey: () => 0n,
+  _movePiece(this: Board, from: number, to: number) {
+    this._board[to] = this._board[from];
+    this._board[from] = undefined;
+  },
+  _set(this: Board, square: number, piece: Piece) {
+    this._board[square] = piece;
+  },
+  _clear(this: Board, square: number) {
+    this._board[square] = undefined;
+  },
+};
+
+/** A move of a search. A class, because a search makes very many of them. */
+class Found implements SearchMove {
+  readonly from: Square;
+  readonly to: Square;
+  readonly capture: boolean;
+  readonly piece: Piece["type"];
+  declare readonly captured?: Piece["type"];
+  declare readonly promotion?: Promotion;
+
+  constructor(readonly internal: InternalMove) {
+    this.from = name(internal.from);
+    this.to = name(internal.to);
+    this.capture = Boolean(internal.captured);
+    this.piece = internal.piece;
+    if (internal.captured) this.captured = internal.captured;
+    if (internal.promotion) this.promotion = internal.promotion;
+  }
+}
+
+export function search(game: Game): Search {
+  const chess = new Chess(game.fen);
+  Object.assign(chess, FASTER);
+  const inner = internals(chess);
+  /** How many moves have been made and not undone. */
+  let made = 0;
+  return {
+    moves(gaining) {
+      const found: Found[] = [];
+      for (const internal of inner._moves({ legal: false })) {
+        if (gaining && !internal.captured && !internal.promotion) continue;
+        found.push(new Found(internal));
+      }
+      return found;
+    },
+    make(move) {
+      const us = chess.turn();
+      inner._makeMove((move as Found).internal);
+      if (!inner._isKingAttacked(us)) {
+        made++;
+        return true;
+      }
+      inner._undoMove();
+      return false;
+    },
+    undo() {
+      made--;
+      inner._undoMove();
+    },
+    inCheck: () => chess.inCheck(),
+    drawn() {
+      const fields = chess.fen().split(" ");
+      const here = fields.slice(0, 4).join(" ");
+      const draw =
+        chess.isInsufficientMaterial() ||
+        Number(fields[4]) >= 100 ||
+        // Without a move made, the game's positions already count this one.
+        game.seen.filter((one) => one === here).length >= (made ? 2 : 3);
+      // Checkmate comes first: it also counts on the last move before a draw.
+      return draw && !(chess.inCheck() && chess.moves().length === 0);
+    },
+  };
 }

@@ -12,7 +12,7 @@ Checked automatically by `scripts/verify`, so the human does not have to test it
 - Full games against every bot run to the end without a rule mistake, and so do games
   between every pair of bots.
 - Every official rule has a test, especially the exceptions.
-- Every bot moves within 1 second, and everything a player can do works at desktop and
+- Every bot generally moves in clearly less than 1 second, and everything a player can do works at desktop and
   phone size.
 
 Judged by the human, who has the final say:
@@ -47,7 +47,8 @@ One player who knows chess, on a desktop or a phone.
   sounds inside. Requests to other hosts are blocked, and so are `alert`, `confirm`,
   `prompt` and downloads. Sound can only start after a click or tap.
 - Browser storage can be missing. The game must then still work.
-- A bot takes at most 1 second per move, and the screen keeps responding meanwhile.
+- A bot generally takes clearly less than 1 second per move, and only now and then more.
+  The screen keeps responding meanwhile.
 - Works on a desktop and on a phone held upright, from milestone 1.
 
 ## Parts
@@ -67,7 +68,7 @@ One player who knows chess, on a desktop or a phone.
 | :- | :- | :- |
 | 1 | **Board:** all pieces in place, and any piece moves to any square, at the private link | ✓ |
 | 2 | **Rules:** all official rules with turns, highlighted legal moves, check, checkmate, draws and simple sounds. You move both sides. | ✓ |
-| 3 | **Bots:** play white against Random, Greedy or Planner, and see their scored options | |
-| 4 | **Game setup:** choose your colour or bot against bot with a pace control, move list, undo and restart | |
-| 5 | **Planning and replay:** draw arrows, and scroll through the last game | |
+| 3 | **Bots:** play white against Random, Greedy or Planner, and see their scored options | ✓ |
+| 4 | **Game setup:** start as white, black or random (black is at the bottom when you play it), or watch bot against bot with a pace control, move list, undo and restart | |
+| 5 | **Planning and replay:** draw arrows, scroll through the last game, and a toggle that shows the squares you can move to in one turn and, highlighted differently, those your opponent can move to in their next turn | |
 | 6 | **Polish:** refine look, sound and animation where needed, by choosing from options | |

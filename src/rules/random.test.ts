@@ -28,12 +28,15 @@ function problem(game: Game, before: Game): string | null {
   return null;
 }
 
-test("AC-2.13: 1,000 games of random moves all reach an end", {
-  timeout: 240_000,
+// Fewer games while building, and all of them on GitHub, which sets CI (D-9).
+const GAMES = process.env.CI ? 1000 : 50;
+
+test(`AC-2.13, AC-3.2: ${GAMES} games of random moves all reach an end`, {
+  timeout: 170_000,
 }, () => {
   const next = random(1);
   const endings = new Set<string>();
-  for (let i = 0; i < 1000; i++) {
+  for (let i = 0; i < GAMES; i++) {
     let game = newGame();
     let plies = 0;
     while (!game.ending) {
@@ -47,7 +50,8 @@ test("AC-2.13: 1,000 games of random moves all reach an end", {
     }
     endings.add(game.ending.result === "draw" ? game.ending.reason : "checkmate");
   }
-  // The games are varied enough to reach every kind of ending.
+  // 1,000 games are varied enough to reach every kind of ending. 50 are not.
+  if (GAMES < 1000) return;
   expect([...endings].sort()).toEqual([
     "checkmate",
     "fifty",

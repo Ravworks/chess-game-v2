@@ -1,7 +1,15 @@
 // Counts all games of a few moves from the standard test positions, and compares with
 // the published numbers: https://www.chessprogramming.org/Perft_Results
 import { expect, test } from "vitest";
-import { type Game, movesFrom, newGame, play, type Square } from "./index.ts";
+import {
+  type Game,
+  movesFrom,
+  newGame,
+  play,
+  type Search,
+  type Square,
+  search,
+} from "./index.ts";
 
 const legal = (game: Game) =>
   (Object.keys(game.position) as Square[]).flatMap((from) => movesFrom(game, from));
@@ -41,3 +49,23 @@ test.each(positions)("AC-2.12: perft from %s", { timeout: 60_000 }, (_, fen, cou
     expect(perft(newGame(fen), i + 1)).toBe(count);
   });
 });
+
+function perftSearch(position: Search, depth: number): number {
+  return position.moves().reduce((sum, move) => {
+    if (!position.make(move)) return sum;
+    const count = depth === 1 ? 1 : perftSearch(position, depth - 1);
+    position.undo();
+    return sum + count;
+  }, 0);
+}
+
+test.each(positions)(
+  "AC-2.12: perft by search from %s",
+  { timeout: 60_000 },
+  (_, fen, counts) => {
+    const position = search(newGame(fen));
+    counts.forEach((count, i) => {
+      expect(perftSearch(position, i + 1)).toBe(count);
+    });
+  },
+);

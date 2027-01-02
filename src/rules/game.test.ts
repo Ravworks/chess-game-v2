@@ -1,11 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
+  allMoves,
   type Game,
   movesFrom,
   newGame,
+  notation,
   type Promotion,
   play,
   type Square,
+  search,
   startPosition,
 } from "./index.ts";
 
@@ -119,6 +122,7 @@ describe("en passant", () => {
       from: "e5",
       to: "d6",
       capture: true,
+      captured: "p",
     });
     const next = playAll("e5d6", game);
     expect(next.position.d5).toBeUndefined();
@@ -256,5 +260,105 @@ describe("check and the end of the game", () => {
   test("AC-2.9: checkmate on the last of those moves is still checkmate", () => {
     const mate = playAll("b1b8", newGame("7k/8/6K1/8/8/8/8/1R6 w - - 99 80"));
     expect(mate.ending).toEqual({ result: "checkmate", winner: "w" });
+  });
+});
+
+describe("what bots use", () => {
+  test("AC-3.5: a move tells which piece it takes, also en passant", () => {
+    const game = playAll("e2e4 a7a6 e4e5 d7d5");
+    const taking = allMoves(game).filter((move) => move.capture && move.from === "e5");
+    expect(taking).toEqual([{ from: "e5", to: "d6", capture: true, captured: "p" }]);
+    expect(allMoves(newGame()).some((move) => "captured" in move)).toBe(false);
+  });
+
+  test("AC-3.5: every type of taken piece is told, also by a promotion", () => {
+    const taken = (fen: string) =>
+      allMoves(newGame(fen))
+        .filter((move) => move.capture)
+        .map((move) => `${move.to} ${move.captured} ${move.promotion ?? ""}`.trim())
+        .sort();
+    expect(taken("7k/8/8/8/8/2b1n3/3P4/7K w - - 0 1")).toEqual(["c3 b", "e3 n"]);
+    expect(taken("7k/8/8/8/8/2q1r3/3P4/7K w - - 0 1")).toEqual(["c3 q", "e3 r"]);
+    expect(taken("1n5k/P7/8/8/8/8/8/7K w - - 0 1")).toEqual([
+      "b8 n b",
+      "b8 n n",
+      "b8 n q",
+      "b8 n r",
+    ]);
+  });
+
+  test("AC-3.7: moves are written in chess notation", () => {
+    const written = (fen: string, from: Square, to: Square) => {
+      const game = newGame(fen);
+      const move = allMoves(game).find((one) => one.from === from && one.to === to);
+      return move && notation(game, move);
+    };
+    const both = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
+    expect(written(both, "e1", "g1")).toBe("O-O");
+    expect(written(both, "a1", "a8")).toBe("Rxa8+");
+    // Two knights can go there, so it says which one.
+    expect(written("7k/8/8/8/8/5N2/8/1N5K w - - 0 1", "b1", "d2")).toBe("Nbd2");
+    expect(written("6k1/5ppp/8/8/8/8/8/R6K w - - 0 1", "a1", "a8")).toBe("Ra8#");
+    const passing = "7k/8/8/3pP3/8/8/8/7K w - d6 0 1";
+    expect(written(passing, "e5", "d6")).toBe("exd6");
+    const pawn = newGame("8/P6k/8/8/8/8/8/7K w - - 0 1");
+    const knight = allMoves(pawn).find((move) => move.promotion === "n");
+    expect(knight && notation(pawn, knight)).toBe("a8=N");
+  });
+
+  test("AC-2.9: a finished game has no moves", () => {
+    expect(allMoves(playAll("f2f3 e7e5 g2g4 d8h4"))).toEqual([]);
+  });
+
+  test("AC-3.6: a search can be undone, and sees check", () => {
+    const position = search(playAll("f2f3 e7e5 g2g4"));
+    const mate = position.moves().find((move) => move.to === "h4");
+    if (!mate) throw new Error("there is no mate");
+    expect(position.make(mate)).toBe(true);
+    expect(position.inCheck()).toBe(true);
+    expect(position.moves().filter((move) => position.make(move))).toEqual([]);
+    position.undo();
+    expect(position.inCheck()).toBe(false);
+    expect(position.moves().length).toBeGreaterThan(20);
+  });
+
+  test("AC-3.6: a search does not make a move that leaves the king in check", () => {
+    const position = search(newGame("4r2k/8/8/8/8/8/4B3/4K3 w - - 0 1"));
+    const pinned = position.moves().find((move) => move.from === "e2");
+    expect(pinned && position.make(pinned)).toBe(false);
+    expect(position.moves().some((move) => move.from === "e2")).toBe(true);
+    expect(position.moves(true)).toEqual([]);
+  });
+});
+
+describe("draws in a search", () => {
+  const make = (position: ReturnType<typeof search>, from: Square, to: Square) => {
+    const move = position.moves().find((one) => one.from === from && one.to === to);
+    expect(move && position.make(move), `${from}${to}`).toBe(true);
+  };
+
+  test("AC-3.6: sees a third repetition", () => {
+    const position = search(playAll("g1f3 g8f6 f3g1 f6g8 g1f3 g8f6"));
+    expect(position.drawn()).toBe(false);
+    make(position, "f3", "g1");
+    expect(position.drawn()).toBe(false);
+    make(position, "f6", "g8");
+    expect(position.drawn()).toBe(true);
+  });
+
+  test("AC-3.6: sees too little material and the 50 move rule", () => {
+    const bare = search(newGame("8/8/8/3k4/3P4/8/8/K1B5 b - - 0 1"));
+    make(bare, "d5", "d4");
+    expect(bare.drawn()).toBe(true);
+    const slow = search(newGame("2kr4/8/R7/6P1/8/5K2/4N3/8 w - - 99 126"));
+    expect(slow.drawn()).toBe(false);
+    make(slow, "f3", "g2");
+    expect(slow.drawn()).toBe(true);
+  });
+
+  test("AC-3.6: checkmate on the last move is not a draw", () => {
+    const position = search(newGame("6k1/5ppp/8/8/8/8/8/R6K w - - 99 80"));
+    make(position, "a1", "a8");
+    expect(position.drawn()).toBe(false);
   });
 });

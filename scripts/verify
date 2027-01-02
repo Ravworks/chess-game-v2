@@ -7,12 +7,14 @@
 #
 # It prints only what fails, because agents pay for every line they read. Everything
 # else is in artifacts/, which GitHub keeps with the pull request's check. Save
-# screenshots there too.
+# screenshots there too. A check that runs longer than 3 minutes is stopped and fails.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 part="${1:-}"
 max_lines=60 # of each failing check
+# In seconds. Only the test of this script sets it lower.
+max_seconds="${VERIFY_TIMEOUT:-180}"
 summary=""
 failed=0
 checks=0
@@ -26,10 +28,16 @@ check() {
   log="artifacts/logs/$(printf '%s' "$1" | tr -cs 'A-Za-z0-9\n' '-').log"
   shift
   checks=$((checks + 1))
-  if ! "$@" >"$log" 2>&1 </dev/null; then
+  # timeout also stops what the check started. It kills after 10 more seconds.
+  timeout -k 10 "$max_seconds" "$@" >"$log" 2>&1 </dev/null
+  local status=$? why="failed"
+  if [ "$status" -ne 0 ]; then
     result="FAIL"
     failed=1
-    echo "=== $name failed. The last $max_lines lines of $log:"
+    if [ $((SECONDS - start)) -ge "$max_seconds" ]; then
+      why="was stopped after $max_seconds seconds"
+    fi
+    echo "=== $name $why. The last $max_lines lines of $log:"
     sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" | tail -n "$max_lines" | cut -c1-300
     echo
   fi

@@ -2,16 +2,15 @@
 // allowed: that is src/rules.
 import {
   type Game,
+  type Move,
   movesFrom,
   newGame,
   type Piece,
   type Promotion,
-  play,
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
-import type { Sound } from "./sounds.ts";
 import { svgElement } from "./svg.ts";
 
 const FILES = "abcdefgh";
@@ -64,25 +63,26 @@ function drawCoordinates(): SVGGElement {
 
 const PROMOTIONS: readonly Promotion[] = ["q", "r", "b", "n"];
 
-/** What a move sounds like: the most important thing that happened. */
-function soundOf(game: Game, capture: boolean): Sound {
-  if (game.ending) return "end";
-  if (game.check) return "check";
-  return capture ? "capture" : "move";
-}
-
 /**
- * The board on the screen. `changed` hears of the game after every move and new game,
- * and of the sound a move makes.
+ * The board on the screen. It passes the player's moves on to `moved`, and shows what
+ * `show` is given. `yourTurn` says whether the player may move now.
  */
-export function createBoard(changed: (game: Game, sound?: Sound) => void): {
+export function createBoard(
+  moved: (move: Move) => void,
+  yourTurn: () => boolean,
+): {
   element: SVGSVGElement;
-  restart(): void;
+  show(game: Game, last: Move | null): void;
+  /** Writes a number on each of these squares. */
+  number(numbers: ReadonlyMap<Square, string>): void;
+  reset(): void;
 } {
   const { colors } = settings;
   let game: Game = newGame();
   /** The squares of the last move: where the piece came from and where it went. */
   let last: readonly Square[] = [];
+  /** Whether the move being passed on was dragged, so its piece is there already. */
+  let draggedThere = false;
   let chosen: Square | null = null;
   let press: Press | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
@@ -105,7 +105,8 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
   const coordinates = drawCoordinates();
   const marks = svgElement("g", { class: "marks" });
   const chooser = svgElement("g", { class: "chooser" });
-  board.append(definitions, squares, coordinates, marks, pieces, chooser);
+  const badges = svgElement("g", { class: "badges", "aria-hidden": "true" });
+  board.append(definitions, squares, coordinates, marks, pieces, badges, chooser);
   /** The squares of the open chooser, and what each one stands for. */
   const choices = new Map<Square, Promotion>();
 
@@ -155,7 +156,7 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
 
   /** Whether the piece on this square may be picked up now. */
   const own = (square: Square) =>
-    !game.ending && game.position[square]?.color === game.turn;
+    yourTurn() && game.position[square]?.color === game.turn;
 
   const movesTo = (from: Square, to: Square) =>
     movesFrom(game, from).filter((move) => move.to === to);
@@ -298,11 +299,20 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
       else draw();
       return;
     }
-    const king = game.position[from]?.type === "k";
-    game = play(game, chosenMove);
-    last = [from, to];
+    draggedThere = dragged;
+    moved(chosenMove);
+    draggedThere = false;
+  }
+
+  /** Shows a game, and slides the piece of the move that led to it. */
+  function show(next: Game, move: Move | null): void {
+    const king = move && game.position[move.from]?.type === "k";
+    game = next;
+    last = move ? [move.from, move.to] : [];
     draw();
-    if (!dragged) slide(from, to);
+    if (!move) return;
+    const { from, to } = move;
+    if (!draggedThere) slide(from, to);
     // Castling: the king moved two squares, and the rook comes along.
     const columns = corner(to).x - corner(from).x;
     if (king && Math.abs(columns) === 2) {
@@ -310,7 +320,6 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
       const [start, end] = columns > 0 ? ["h", "f"] : ["a", "d"];
       slide(`${start}${rank}` as Square, `${end}${rank}` as Square);
     }
-    changed(game, soundOf(game, chosenMove.capture));
   }
 
   /** Calls off a pawn's move that waits for a choice. */
@@ -421,14 +430,42 @@ export function createBoard(changed: (game: Game, sound?: Sound) => void): {
   draw();
   return {
     element: board,
-    restart() {
+    show,
+    number(numbers) {
+      badges.replaceChildren(
+        ...[...numbers].map(([square, text]) => {
+          const { x, y } = corner(square);
+          const badge = svgElement("g", { "data-badge": square });
+          const width = 0.1 + text.length * 0.16;
+          const behind = svgElement("rect", {
+            x: `${x + 0.98 - width}`,
+            y: `${y + 0.02}`,
+            width: `${width}`,
+            height: "0.3",
+            rx: "0.15",
+            fill: colors.badge,
+            stroke: colors.pieceOutline,
+            "stroke-width": "0.02",
+          });
+          const label = svgElement("text", {
+            x: `${x + 0.98 - width / 2}`,
+            y: `${y + 0.17}`,
+            dy: "0.35em",
+            "text-anchor": "middle",
+            "font-size": "0.24",
+            fill: colors.pieceOutline,
+          });
+          label.textContent = text;
+          badge.append(behind, label);
+          return badge;
+        }),
+      );
+    },
+    /** Forgets what the player was doing, for a new game. */
+    reset() {
       interrupt();
       closeChooser();
       chosen = null;
-      last = [];
-      game = newGame();
-      draw();
-      changed(game);
     },
   };
 }

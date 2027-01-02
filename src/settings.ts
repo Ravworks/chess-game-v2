@@ -12,6 +12,8 @@ export const settings = {
     text: "#f1eee4", // the words next to the board
     dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen
     chooser: "#f4f1e6", // behind each piece a pawn can become
+    scoreBar: "#6a97b0", // the bar for a score
+    badge: "#f1eee4", // behind the number of an option on the board
     whitePiece: "#fbfaf5",
     blackPiece: "#33302c",
     pieceOutline: "#1c1a17",
@@ -22,6 +24,18 @@ export const settings = {
     dot: 0.15, // radius on an empty square, as a part of a square
     ring: 0.44, // radius around a piece that can be taken
     ringWidth: 0.09,
+  },
+  // What the bots count each piece as, in points. The king cannot be taken.
+  pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },
+  // How many of its best moves a bot shows in the list, and how many of those are also
+  // numbered on the board.
+  options: 5,
+  boardOptions: 3,
+  // How far Planner looks. More is stronger and slower, and it must move within 1 second.
+  planner: {
+    depth: 3, // half moves: its own, your reply, its next one
+    captures: 3, // at most this many half moves of taking and check after those
+    sliceMs: 40, // how long it thinks before the screen gets a turn
   },
   // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
   // and how high it is. The final sounds are the human's to choose later (D-1).
@@ -51,5 +65,6 @@ export const settings = {
   },
   boardMarginPx: 8, // space left between the board and the edge of the screen
   dragStartPx: 5, // a press that moves less than this is a click or tap
+  botPauseMs: 350, // a bot does not answer sooner, so that your move can be followed
   slideMs: 140, // how long a piece slides after a move by two clicks or taps
 } as const;

@@ -15,10 +15,19 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: "**/speed.spec.ts",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 720 } },
     },
     {
       name: "phone",
+      testIgnore: "**/speed.spec.ts",
+      use: { ...devices["Pixel 5"], viewport: { width: 360, height: 640 } },
+    },
+    // Alone and after the others, so that nothing else slows down what it times.
+    {
+      name: "speed",
+      testMatch: "**/speed.spec.ts",
+      dependencies: ["desktop", "phone"],
       use: { ...devices["Pixel 5"], viewport: { width: 360, height: 640 } },
     },
   ],

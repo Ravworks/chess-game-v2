@@ -4,6 +4,7 @@ import type { Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import {
   after,
+  bothSides,
   drag,
   expectShown,
   type Hand,
@@ -19,6 +20,7 @@ let hand: Hand;
 
 test.beforeEach(async ({ page, hasTouch }) => {
   await page.goto("/");
+  await bothSides(page);
   ({ hand } = await handFor(page, hasTouch));
 });
 
@@ -62,7 +64,7 @@ test("AC-2.1: the screen says whose turn it is", async ({ page }) => {
   await expect(status(page)).toHaveText("White to move");
   await playAll(page, "e2e4");
   await expect(status(page)).toHaveText("Black to move");
-  await expect(again(page)).toBeHidden();
+  await expect(again(page)).toBeVisible();
   await expectFits(page);
 });
 
@@ -228,6 +230,7 @@ test("AC-2.6: the player chooses what a pawn becomes", async ({ page }, info) =>
     await expectShown(page, expected);
     await expect(status(page), name).toContainText("Black to move");
     await page.reload();
+    await bothSides(page);
   }
 });
 
