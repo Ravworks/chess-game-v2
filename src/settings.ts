@@ -14,10 +14,7 @@ export const settings = {
     chooser: "#f4f1e6", // behind each piece a pawn can become
     scoreBar: "#6a97b0", // the bar for a score
     badge: "#f1eee4", // behind the number of an option on the board
-    whitePiece: "#fbfaf5",
-    blackPiece: "#33302c",
-    pieceOutline: "#1c1a17",
-    blackPieceDetail: "#d9d4c7", // inner lines on black pieces
+    outline: "#1c1a17", // around the numbers and choices, and words on a chosen button
   },
   marks: {
     color: "rgba(28, 26, 23, 0.35)", // on the squares a piece may move to (D-8)

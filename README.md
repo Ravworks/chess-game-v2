@@ -44,3 +44,7 @@ next milestone.
 
 The rules come from [chess.js](https://github.com/jhlywa/chess.js) by Jeff Hlywa, under
 the BSD 2-Clause licence. Its notice is also in `index.html`, so the built page keeps it.
+
+The pieces are by [Cburnett and others](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard),
+as adapted in [cm-chessboard](https://github.com/shaack/cm-chessboard), under
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

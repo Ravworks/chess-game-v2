@@ -117,7 +117,11 @@ export function createSetup(
     }),
     button("Back", back),
   );
-  element.append(actions);
+  /** What the licence of the pieces asks for (D-16). */
+  const credit = document.createElement("p");
+  credit.className = "credit";
+  credit.textContent = "Pieces: Cburnett and others, CC BY-SA 3.0";
+  element.append(actions, credit);
 
   return {
     element,

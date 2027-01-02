@@ -15,7 +15,7 @@ import {
 import { settings } from "../settings.ts";
 import { createArrows } from "./arrows.ts";
 import { highlight } from "./highlights.ts";
-import { PIECE_SHAPES } from "./pieces.ts";
+import { PIECE_DRAWINGS } from "./pieces.ts";
 import { svgElement } from "./svg.ts";
 
 const FILES = "abcdefgh";
@@ -113,9 +113,9 @@ export function createBoard(
     class: "board",
   });
   const definitions = svgElement("defs", {});
-  for (const [type, shape] of Object.entries(PIECE_SHAPES)) {
-    const symbol = svgElement("symbol", { id: `shape-${type}`, viewBox: "0 0 45 45" });
-    symbol.innerHTML = shape;
+  for (const [piece, drawing] of Object.entries(PIECE_DRAWINGS)) {
+    const symbol = svgElement("symbol", { id: `piece-${piece}`, viewBox: "0 0 40 40" });
+    symbol.innerHTML = drawing;
     definitions.append(symbol);
   }
   const squares = svgElement("g", {});
@@ -169,20 +169,11 @@ export function createBoard(
   }
 
   function pieceShape(square: Square, piece: Piece): SVGUseElement {
-    const white = piece.color === "w";
     const element = svgElement("use", {
-      href: `#shape-${piece.type}`,
+      href: `#piece-${piece.color}${piece.type}`,
       width: "1",
       height: "1",
-      fill: white ? colors.whitePiece : colors.blackPiece,
-      stroke: colors.pieceOutline,
-      "stroke-width": "1.5",
-      "stroke-linejoin": "round",
     });
-    element.style.setProperty(
-      "--detail",
-      white ? colors.pieceOutline : colors.blackPieceDetail,
-    );
     const { x, y } = corner(square);
     element.style.transform = translate(x, y);
     return element;
@@ -349,7 +340,7 @@ export function createBoard(
         width: "1",
         height: "1",
         fill: colors.chooser,
-        stroke: colors.pieceOutline,
+        stroke: colors.outline,
         "stroke-width": "0.02",
         "data-choose": type,
       });
@@ -567,7 +558,7 @@ export function createBoard(
             height: "0.3",
             rx: "0.15",
             fill: colors.badge,
-            stroke: colors.pieceOutline,
+            stroke: colors.outline,
             "stroke-width": "0.02",
           });
           const label = svgElement("text", {
@@ -576,7 +567,7 @@ export function createBoard(
             dy: "0.35em",
             "text-anchor": "middle",
             "font-size": "0.24",
-            fill: colors.pieceOutline,
+            fill: colors.outline,
           });
           label.textContent = text;
           badge.append(behind, label);

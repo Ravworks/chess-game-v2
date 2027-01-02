@@ -56,7 +56,7 @@ export function showScreen(parent: HTMLElement): void {
   parent.style.setProperty("--board-margin", `${settings.boardMarginPx}px`);
   parent.style.color = settings.colors.text;
   parent.style.setProperty("--chosen", settings.colors.chosenSquare);
-  parent.style.setProperty("--on-chosen", settings.colors.pieceOutline);
+  parent.style.setProperty("--on-chosen", settings.colors.outline);
   parent.style.setProperty("--score-bar", settings.colors.scoreBar);
 
   const status = document.createElement("p");
