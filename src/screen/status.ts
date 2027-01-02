@@ -1,4 +1,4 @@
-import type { Opponent } from "../game/index.ts";
+import type { BotName } from "../bots/index.ts";
 import type { Ending, Game, Piece } from "../rules/index.ts";
 
 const NAMES: Record<Piece["color"], string> = { w: "White", b: "Black" };
@@ -9,6 +9,9 @@ const DRAWS: Record<Extract<Ending, { result: "draw" }>["reason"], string> = {
   repetition: "Draw: same position three times",
   fifty: "Draw: 50 moves without a capture or pawn move",
 };
+
+/** A bot, or "self": you move both sides. */
+export type Opponent = BotName | "self";
 
 export const OPPONENTS: Record<Opponent, string> = {
   random: "Random",

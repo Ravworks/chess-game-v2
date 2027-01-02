@@ -1,16 +1,24 @@
-import { createMatch, type Match, type Opponent, seeded } from "../game/index.ts";
+import {
+  createMatch,
+  gameOf,
+  lastMove,
+  type Match,
+  type Setup,
+  seeded,
+} from "../game/index.ts";
 import { settings } from "../settings.ts";
 import { createBoard } from "./board.ts";
 import "./screen.css";
 import { createPanel, numbered } from "./panel.ts";
 import { createSounds, type Sound } from "./sounds.ts";
-import { OPPONENTS, statusText } from "./status.ts";
+import { OPPONENTS, type Opponent, statusText } from "./status.ts";
 
 /** What a move sounds like: the most important thing that happened. */
-function soundOf({ game, last }: Match): Sound {
+function soundOf(match: Match): Sound {
+  const game = gameOf(match);
   if (game.ending) return "end";
   if (game.check) return "check";
-  return last?.capture ? "capture" : "move";
+  return lastMove(match)?.capture ? "capture" : "move";
 }
 
 /** "?seed=" in the address repeats a game, which the browser tests use. */
@@ -18,6 +26,12 @@ function seed(): number {
   const given = new URLSearchParams(location.search).get("seed");
   return given === null ? Math.floor(Math.random() * 2 ** 32) : Number(given);
 }
+
+const setupFor = (opponent: Opponent): Setup =>
+  opponent === "self" ? { kind: "self" } : { kind: "bot", bot: opponent, colour: "w" };
+
+const opponentOf = ({ setup }: Match): Opponent =>
+  setup.kind === "bot" ? setup.bot : "self";
 
 export function showScreen(parent: HTMLElement): void {
   parent.style.background = settings.colors.background;
@@ -52,7 +66,7 @@ export function showScreen(parent: HTMLElement): void {
     const element = button(OPPONENTS[opponent]);
     element.addEventListener("click", () => {
       // The one already chosen does nothing, so that no game is lost by accident.
-      if (match.state.opponent !== opponent) match.start(opponent);
+      if (opponentOf(match.state) !== opponent) match.start(setupFor(opponent));
     });
     opponents.append(element);
     return { opponent, element };
@@ -60,24 +74,25 @@ export function showScreen(parent: HTMLElement): void {
 
   const panel = createPanel();
   const show = (state: Match) => {
-    const thinking = state.thinking ? state.opponent : undefined;
-    status.textContent = statusText(state.game, thinking);
+    const thinking = state.thinking ? opponentOf(state) : undefined;
+    status.textContent = statusText(gameOf(state), thinking);
     // Once a move is made, during the game and after it.
-    again.hidden = !state.last;
+    again.hidden = !state.history.length;
     for (const { opponent, element } of choices) {
-      element.setAttribute("aria-pressed", `${opponent === state.opponent}`);
+      element.setAttribute("aria-pressed", `${opponent === opponentOf(state)}`);
     }
     panel.show(state);
     board.number(numbered(state));
   };
 
   const match = createMatch({
-    opponent: "random",
+    setup: setupFor("random"),
     random: seeded(seed()),
     pauseMs: settings.botPauseMs,
+    paceMs: settings.botPauseMs,
     changed: (state, change) => {
       if (change === "new") board.reset();
-      if (change !== "thinking") board.show(state.game, state.last);
+      if (change !== "thinking") board.show(gameOf(state), lastMove(state));
       show(state);
       if (change === "player" || change === "bot") sounds.play(soundOf(state));
     },

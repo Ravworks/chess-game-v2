@@ -1,5 +1,5 @@
 // The best moves the bot saw, with their scores.
-import type { Match } from "../game/index.ts";
+import { lastChoice, type Match } from "../game/index.ts";
 import { notation, type Square } from "../rules/index.ts";
 import { settings } from "../settings.ts";
 import { OPPONENTS, SCORES, scoreText } from "./status.ts";
@@ -20,9 +20,10 @@ export function barLengths(scores: readonly number[], chances: boolean): number[
 }
 
 /** The numbers of the best options on the squares they go to, such as "1 3". */
-export function numbered({ choice, thinking }: Match): Map<Square, string> {
+export function numbered(match: Match): Map<Square, string> {
   const numbers = new Map<Square, string>();
-  if (thinking) return numbers;
+  if (match.thinking) return numbers;
+  const choice = lastChoice(match);
   choice?.options.slice(0, settings.boardOptions).forEach(({ move }, i) => {
     const before = numbers.get(move.to);
     numbers.set(move.to, before ? `${before} ${i + 1}` : `${i + 1}`);
@@ -50,12 +51,14 @@ export function createPanel(): {
 
   return {
     element,
-    show({ opponent, choice }) {
-      if (opponent === "self") {
+    show(match) {
+      if (match.setup.kind !== "bot") {
         heading.textContent = "You move both sides";
         list.replaceChildren();
         return;
       }
+      const opponent = match.setup.bot;
+      const choice = lastChoice(match);
       heading.textContent = choice
         ? `${OPPONENTS[opponent]}: ${SCORES[opponent]}`
         : `${OPPONENTS[opponent]} shows its options after it moves`;

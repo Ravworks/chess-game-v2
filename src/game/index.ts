@@ -1,2 +1,13 @@
 export { seeded } from "../bots/index.ts";
-export { type Change, createMatch, type Match, type Opponent } from "./match.ts";
+export {
+  botFor,
+  type Change,
+  type Colour,
+  createMatch,
+  gameOf,
+  lastChoice,
+  lastMove,
+  type Match,
+  type Ply,
+  type Setup,
+} from "./match.ts";
