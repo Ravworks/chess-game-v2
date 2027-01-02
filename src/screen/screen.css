@@ -10,9 +10,53 @@ body {
   place-items: center;
 }
 
+/* Upright: the words above the board and the buttons below it. */
+.game {
+  display: grid;
+  grid-template-areas: "status" "board" "controls";
+  justify-items: center;
+  gap: 8px;
+  font-family: system-ui, sans-serif;
+}
+
+.status {
+  grid-area: status;
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 18px;
+  line-height: 1.3;
+  align-self: end;
+  text-align: center;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Room for the button, so that the board does not move when it appears. */
+  min-height: 40px;
+}
+
+.controls button {
+  font: inherit;
+  min-height: 40px;
+  padding: 0 16px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.controls button[hidden] {
+  display: none;
+}
+
 .board {
+  grid-area: board;
   display: block;
-  width: calc(min(100vw, 100dvh) - 2 * var(--board-margin));
+  width: min(100vw - 2 * var(--board-margin), 100dvh - 170px);
   aspect-ratio: 1;
   /* A finger on the board moves pieces, and never scrolls or zooms the page. */
   touch-action: none;
@@ -21,6 +65,20 @@ body {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+}
+
+/* Lying down: the words and the buttons beside the board. */
+@media (orientation: landscape) {
+  .game {
+    grid-template-areas: "board status" "board controls";
+    grid-template-columns: auto 180px;
+    grid-template-rows: 1fr 1fr;
+    column-gap: 16px;
+  }
+
+  .board {
+    width: min(100dvh - 2 * var(--board-margin), 100vw - 2 * var(--board-margin) - 196px);
+  }
 }
 
 .board.dragging {
@@ -33,6 +91,7 @@ body {
   pointer-events: none;
 }
 
+.board .marks,
 .board use {
   pointer-events: none;
 }

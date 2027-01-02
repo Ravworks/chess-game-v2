@@ -13,6 +13,9 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-8 (screen)** Legal moves are marked with dots, and a ring around a piece that can be
+  taken. Both squares of the last move are coloured. Why: the human chose this. Not: tinted
+  squares or corner marks, which the human saw. Reconsider if: the human asks for it.
 - **D-7 (all)** Whatever a check can judge is checked in `scripts/verify`. The human only
   judges look, feel, and whether a bot is easy to follow. Why: the human's time is for
   what only they can judge. Not: asking them to test whether something works.

@@ -6,10 +6,43 @@ export const settings = {
     lightSquare: "#e9e4d4",
     darkSquare: "#7d9272",
     chosenSquare: "#e9c257", // under the piece that was picked up or chosen
+    lastLightSquare: "#b4d2e4", // where the last move came from and went to, on a light
+    lastDarkSquare: "#6a97b0", // and on a dark square
+    checkSquare: "#e0786c", // under a king in check
+    text: "#f1eee4", // the words next to the board
+    dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen
+    chooser: "#f4f1e6", // behind each piece a pawn can become
     whitePiece: "#fbfaf5",
     blackPiece: "#33302c",
     pieceOutline: "#1c1a17",
     blackPieceDetail: "#d9d4c7", // inner lines on black pieces
+  },
+  marks: {
+    color: "rgba(28, 26, 23, 0.35)", // on the squares a piece may move to (D-8)
+    dot: 0.15, // radius on an empty square, as a part of a square
+    ring: 0.44, // radius around a piece that can be taken
+    ringWidth: 0.09,
+  },
+  // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
+  // and how high it is. The final sounds are the human's to choose later (D-1).
+  sounds: {
+    volume: 0.2,
+    notes: {
+      move: [{ at: 0, ms: 80, frequency: 220 }],
+      capture: [
+        { at: 0, ms: 60, frequency: 160 },
+        { at: 55, ms: 100, frequency: 120 },
+      ],
+      check: [
+        { at: 0, ms: 110, frequency: 587 },
+        { at: 110, ms: 180, frequency: 784 },
+      ],
+      end: [
+        { at: 0, ms: 220, frequency: 523 },
+        { at: 170, ms: 220, frequency: 392 },
+        { at: 340, ms: 450, frequency: 262 },
+      ],
+    },
   },
   coordinates: {
     color: "#1c1a17", // the letters a to h and numbers 1 to 8 on the edge squares
