@@ -236,6 +236,13 @@ body {
   opacity: 0.7;
 }
 
+.options .hint {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+  opacity: 0.7;
+}
+
 .details {
   display: flex;
   flex-direction: column;

@@ -51,25 +51,84 @@ export const settings = {
     captures: 3, // at most this many half moves of taking and check after those
     sliceMs: 40, // how long it thinks before the screen gets a turn
   },
-  // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
-  // and how high it is. The final sounds are the human's to choose later (D-1).
+  // The sound sets to compare in "Options" (D-1). The first one is used at first. Each
+  // sound is a few notes: when it starts and how long it rings, in milliseconds, and how
+  // high it is. A note is a tone of this `wave`, with `partials` above it (how many times
+  // as high, and how loud), and for a knock also a short `click` of noise.
   sounds: {
     volume: 0.2,
-    notes: {
-      move: [{ at: 0, ms: 80, frequency: 220 }],
-      capture: [
-        { at: 0, ms: 60, frequency: 160 },
-        { at: 55, ms: 100, frequency: 120 },
-      ],
-      check: [
-        { at: 0, ms: 110, frequency: 587 },
-        { at: 110, ms: 180, frequency: 784 },
-      ],
-      end: [
-        { at: 0, ms: 220, frequency: 523 },
-        { at: 170, ms: 220, frequency: 392 },
-        { at: 340, ms: 450, frequency: 262 },
-      ],
+    previewGapMs: 600, // between the four sounds that "Options" plays of a set
+    sets: {
+      tones: {
+        name: "Tones",
+        wave: "triangle",
+        partials: [[1, 1]],
+        click: null,
+        notes: {
+          move: [{ at: 0, ms: 80, frequency: 220 }],
+          capture: [
+            { at: 0, ms: 60, frequency: 160 },
+            { at: 55, ms: 100, frequency: 120 },
+          ],
+          check: [
+            { at: 0, ms: 110, frequency: 587 },
+            { at: 110, ms: 180, frequency: 784 },
+          ],
+          end: [
+            { at: 0, ms: 220, frequency: 523 },
+            { at: 170, ms: 220, frequency: 392 },
+            { at: 340, ms: 450, frequency: 262 },
+          ],
+        },
+      },
+      wood: {
+        name: "Wood",
+        wave: "sine",
+        partials: [[1, 1]],
+        // Its pitch is this many times the note's, and `sharp` narrows it.
+        click: { ms: 25, ratio: 5, sharp: 1.5, volume: 2.5 },
+        notes: {
+          move: [{ at: 0, ms: 70, frequency: 190 }],
+          capture: [
+            { at: 0, ms: 50, frequency: 300 },
+            { at: 45, ms: 90, frequency: 140 },
+          ],
+          check: [
+            { at: 0, ms: 70, frequency: 420 },
+            { at: 120, ms: 90, frequency: 420 },
+          ],
+          end: [
+            { at: 0, ms: 90, frequency: 260 },
+            { at: 180, ms: 90, frequency: 210 },
+            { at: 420, ms: 180, frequency: 150 },
+          ],
+        },
+      },
+      chimes: {
+        name: "Chimes",
+        wave: "sine",
+        partials: [
+          [1, 1],
+          [2.76, 0.3],
+        ],
+        click: null,
+        notes: {
+          move: [{ at: 0, ms: 320, frequency: 660 }],
+          capture: [
+            { at: 0, ms: 260, frequency: 880 },
+            { at: 80, ms: 380, frequency: 554 },
+          ],
+          check: [
+            { at: 0, ms: 300, frequency: 988 },
+            { at: 130, ms: 500, frequency: 1319 },
+          ],
+          end: [
+            { at: 0, ms: 500, frequency: 784 },
+            { at: 180, ms: 500, frequency: 659 },
+            { at: 360, ms: 900, frequency: 523 },
+          ],
+        },
+      },
     },
   },
   coordinates: {

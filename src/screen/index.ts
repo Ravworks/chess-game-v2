@@ -165,6 +165,10 @@ export function showScreen(parent: HTMLElement): void {
       board.move(movement);
       board.preview();
     },
+    (set) => {
+      sounds.use(set);
+      sounds.preview();
+    },
     () => {
       closeOptions();
       if (!wasPaused) match.resume();
