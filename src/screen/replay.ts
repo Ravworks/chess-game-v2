@@ -75,15 +75,17 @@ export function createReplay(
 
   document.addEventListener("keydown", (event) => {
     const pressed = STEPS.find((one) => one.key === event.key);
-    if (!record || !pressed) return;
+    // With these held, the key is the browser's, such as Back or to the page's end.
+    if (!record || !pressed || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     go(pressed.to(step));
   });
 
   board.addEventListener("wheel", (event) => {
-    if (!record) return;
+    const { deltaY, deltaMode, ctrlKey, metaKey } = event as WheelEvent;
+    // With Ctrl or Cmd, and for a pinch on a touchpad, the wheel zooms the page.
+    if (!record || ctrlKey || metaKey) return;
     event.preventDefault();
-    const { deltaY, deltaMode } = event as WheelEvent;
     // A mouse wheel gives one large turn, and a touchpad many small ones.
     turned += deltaMode === 0 ? deltaY : Math.sign(deltaY) * settings.wheelStepPx;
     if (Math.abs(turned) < settings.wheelStepPx) return;

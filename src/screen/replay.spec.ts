@@ -92,6 +92,47 @@ test("AC-5.8: the arrow keys and the wheel step too", async ({ page, hasTouch })
   await expect(status(page)).toHaveText("Replay: step 0 of 4");
 });
 
+test("AC-5.8: keys and a wheel that are the browser's are left to it", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await playAll(page, MATE);
+  await button(page, "Replay").click();
+  await button(page, "One move on").click();
+  // Whether the page took each one for itself. Sent by hand, so that nothing zooms.
+  const taken = await page.evaluate(() => {
+    const board = document.querySelector(".board") as Element;
+    const keys = ["ArrowLeft", "ArrowRight", "Home", "End"].flatMap((key) =>
+      ["altKey", "ctrlKey", "metaKey"].map(
+        (held) => new KeyboardEvent("keydown", { key, [held]: true, cancelable: true }),
+      ),
+    );
+    const wheels = ["ctrlKey", "metaKey"].map(
+      (held) => new WheelEvent("wheel", { deltaY: 100, [held]: true, cancelable: true }),
+    );
+    for (const event of keys) document.body.dispatchEvent(event);
+    for (const event of wheels) board.dispatchEvent(event);
+    return [...keys, ...wheels].filter((event) => event.defaultPrevented).length;
+  });
+  expect(taken).toBe(0);
+  await expect(status(page)).toHaveText("Replay: step 1 of 4");
+});
+
+test("AC-5.6, AC-5.9: arrows can be drawn in a replay, and a step clears them", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await playAll(page, MATE);
+  await button(page, "Replay").click();
+  await button(page, "Arrows").click();
+  for (const step of ["One move on", "One move back"]) {
+    await drag(hand, page, "b1", "c3");
+    await expect(page.locator('[data-arrow="b1c3"]')).toHaveCount(1);
+    await button(page, step).click();
+    await expect(page.locator("[data-arrow]")).toHaveCount(0);
+  }
+});
+
 test("AC-5.9: a replay shows the options of the bot's moves", async ({ page }) => {
   await playAll(page, "e2e4");
   await expect(options(page)).toHaveCount(5);
