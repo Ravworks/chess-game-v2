@@ -362,6 +362,7 @@ body {
   pointer-events: none;
 }
 
+.board .arrows,
 .board .highlights,
 .board .marks,
 .board use {

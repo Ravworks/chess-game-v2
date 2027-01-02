@@ -1,7 +1,19 @@
 // The highlighted squares and the arrows.
 import { expect, type Page, test } from "@playwright/test";
 import type { Square } from "../rules/index.ts";
-import { bothSides, type Hand, handFor, tap } from "./testing.ts";
+import {
+  after,
+  bothSides,
+  centre,
+  drag,
+  expectShown,
+  type Hand,
+  handFor,
+  marked,
+  outside,
+  START,
+  tap,
+} from "./testing.ts";
 
 let hand: Hand;
 
@@ -85,4 +97,84 @@ test("AC-5.2: as black, your squares are black's", async ({ page }) => {
   await squares(page).click();
   await expect.poll(() => reached(page, "yours")).toContain("e6");
   expect(await reached(page, "yours")).toContain("f6");
+});
+
+const arrows = (page: Page) =>
+  page
+    .locator("[data-arrow]")
+    .evaluateAll((all) =>
+      all.map((one) => one.getAttribute("data-arrow") as string).sort(),
+    );
+
+test("AC-5.5: with Arrows on, a drag draws and no piece moves", async ({
+  page,
+}, info) => {
+  await button(page, "Arrows").click();
+  await drag(hand, page, "e2", "e4");
+  await drag(hand, page, "g1", "f3");
+  expect(await arrows(page)).toEqual(["e2e4", "g1f3"]);
+  await tap(hand, page, "d2");
+  await tap(hand, page, "d4");
+  await expectShown(page, START);
+  expect(await marked(page)).toEqual([]);
+  await save(page, info.project.name, "arrows");
+  // Off again: the piece moves, and the move clears the arrows.
+  await button(page, "Arrows").click();
+  await drag(hand, page, "d2", "d4");
+  await expectShown(page, after(["d2", "d4"]));
+  expect(await arrows(page)).toEqual([]);
+});
+
+test("AC-5.5: the right button draws without the button", async ({ page, hasTouch }) => {
+  test.skip(hasTouch, "a finger has no right button");
+  const from = await centre(page, "e2");
+  const to = await centre(page, "e4");
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up({ button: "right" });
+  expect(await arrows(page)).toEqual(["e2e4"]);
+  await expectShown(page, START);
+});
+
+test("AC-5.6: drawing again removes, and a drag off the board draws nothing", async ({
+  page,
+}) => {
+  await button(page, "Arrows").click();
+  await drag(hand, page, "b1", "c3");
+  await drag(hand, page, "b1", "c3");
+  expect(await arrows(page)).toEqual([]);
+  await drag(hand, page, "b1", "b1");
+  await hand.down(await centre(page, "b1"));
+  await hand.move(await outside(page));
+  await hand.up();
+  await hand.down(await centre(page, "b1"));
+  await hand.move(await centre(page, "c3"));
+  await hand.cancel();
+  expect(await arrows(page)).toEqual([]);
+  await expect(page.locator("[data-preview]")).toHaveCount(0);
+});
+
+test("AC-5.6: a bot's move, Undo and a new game clear the arrows", async ({ page }) => {
+  const draw = async () => {
+    await button(page, "Arrows").click();
+    await drag(hand, page, "b1", "c3");
+    await button(page, "Arrows").click();
+  };
+  // Two paused bots, so that the next move comes only when asked for.
+  await button(page, "New game").click();
+  await page.getByRole("radio", { name: "Watch two bots" }).check();
+  await button(page, "Start").click();
+  await button(page, "Pause").click();
+  await draw();
+  expect(await arrows(page)).toEqual(["b1c3"]);
+  await button(page, "Play").click();
+  await expect.poll(() => arrows(page)).toEqual([]);
+  await button(page, "Pause").click();
+  await draw();
+  await button(page, "Undo").click();
+  expect(await arrows(page)).toEqual([]);
+  await draw();
+  await button(page, "Restart").click();
+  expect(await arrows(page)).toEqual([]);
 });

@@ -12,6 +12,7 @@ import {
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
+import { createArrows } from "./arrows.ts";
 import { highlight, type Style } from "./highlights.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
 import { svgElement } from "./svg.ts";
@@ -81,6 +82,8 @@ export function createBoard(
   number(numbers: ReadonlyMap<Square, string>): void;
   /** Highlights the squares each side can move to or guards, or null for none. */
   highlight(style: Style | null): void;
+  /** While on, dragging with a finger or the left button draws arrows. */
+  drawArrows(on: boolean): void;
   /** Forgets what the player was doing, and puts this colour at the bottom. */
   reset(bottom: Colour): void;
 } {
@@ -95,6 +98,10 @@ export function createBoard(
   let chosen: Square | null = null;
   let style: Style | null = null;
   let press: Press | null = null;
+  /** Whether a drag draws an arrow, with a finger or the left button too. */
+  let arrowsOn = false;
+  /** An arrow that is being drawn. */
+  let drawing: { pointerId: number; from: Square } | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
   let promoting: { from: Square; to: Square; dragged: boolean } | null = null;
 
@@ -120,6 +127,7 @@ export function createBoard(
   const marks = svgElement("g", { class: "marks" });
   const chooser = svgElement("g", { class: "chooser" });
   const badges = svgElement("g", { class: "badges", "aria-hidden": "true" });
+  const arrows = createArrows(corner);
   board.append(
     definitions,
     squares,
@@ -127,6 +135,7 @@ export function createBoard(
     coordinates,
     marks,
     pieces,
+    arrows.element,
     badges,
     chooser,
   );
@@ -367,6 +376,8 @@ export function createBoard(
   /** Shows a game, and slides the piece of the move that led to it. */
   function show(next: Game, move: Move | null, sliding = true): void {
     const king = move && game.position[move.from]?.type === "k";
+    // The arrows were about the position that is gone.
+    if (next !== game) arrows.clear();
     game = next;
     last = move ? [move.from, move.to] : [];
     draw();
@@ -399,8 +410,14 @@ export function createBoard(
     element.style.transform = translate(x - 0.5, y - 0.5);
   }
 
+  function stopArrow(): void {
+    drawing = null;
+    arrows.preview("a1", null);
+  }
+
   /** Forgets a press that will not be released, and puts its piece back. */
   function interrupt(): void {
+    stopArrow();
     if (!press) return;
     press = null;
     board.classList.remove("dragging");
@@ -408,12 +425,19 @@ export function createBoard(
   }
 
   board.addEventListener("pointerdown", (event) => {
-    // A second finger and the other mouse buttons do nothing.
-    if (!event.isPrimary || event.button !== 0) return;
+    // A second finger and the middle and other mouse buttons do nothing.
+    const right = event.button === 2;
+    if (!event.isPrimary || (event.button !== 0 && !right)) return;
     interrupt();
     const square = squareAt(event);
     if (!square) return;
     event.preventDefault();
+    if (right || arrowsOn) {
+      if (promoting) return callOff();
+      board.setPointerCapture(event.pointerId);
+      drawing = { pointerId: event.pointerId, from: square };
+      return;
+    }
     if (promoting) {
       const { from, to, dragged } = promoting;
       const type = choices.get(square);
@@ -435,6 +459,11 @@ export function createBoard(
   });
 
   board.addEventListener("pointermove", (event) => {
+    if (drawing && event.pointerId === drawing.pointerId) {
+      if (event.buttons === 0) return stopArrow();
+      arrows.preview(drawing.from, squareAt(event));
+      return;
+    }
     if (!press || event.pointerId !== press.pointerId) return;
     // The button was released somewhere that did not tell us.
     if (event.buttons === 0) return interrupt();
@@ -452,6 +481,13 @@ export function createBoard(
   });
 
   board.addEventListener("pointerup", (event) => {
+    if (drawing && event.pointerId === drawing.pointerId) {
+      const { from } = drawing;
+      const to = squareAt(event);
+      stopArrow();
+      if (to && to !== from) arrows.toggle(from, to);
+      return;
+    }
     if (!press || event.pointerId !== press.pointerId) return;
     const { square, dragging } = press;
     press = null;
@@ -475,7 +511,7 @@ export function createBoard(
 
   for (const type of ["pointercancel", "lostpointercapture"] as const) {
     board.addEventListener(type, (event) => {
-      if (press && event.pointerId === press.pointerId) {
+      if (event.pointerId === (press ?? drawing)?.pointerId) {
         interrupt();
       }
     });
@@ -521,6 +557,12 @@ export function createBoard(
           return badge;
         }),
       );
+    },
+    drawArrows(on) {
+      interrupt();
+      arrowsOn = on;
+      chosen = null;
+      colourSquares();
     },
     highlight(next) {
       style = next;

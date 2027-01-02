@@ -35,6 +35,15 @@ export const settings = {
     corner: 0.34, // the sides of a corner's triangle
     frameWidth: 0.08,
   },
+  // The arrows you draw. Lengths are parts of a square.
+  arrows: {
+    color: "#c2255c",
+    opacity: 0.8,
+    width: 0.16,
+    head: 0.42, // the length of the point
+    headWidth: 0.46,
+    start: 0.2, // how far from the middle of the first square it begins
+  },
   // What the bots count each piece as, in points. The king cannot be taken.
   pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },
   // How many of its best moves a bot shows in the list, and how many of those are also

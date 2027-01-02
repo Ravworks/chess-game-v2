@@ -102,6 +102,13 @@ export function showScreen(parent: HTMLElement): void {
   }
   showStyle();
 
+  const draw = button("Arrows", () => {
+    const on = draw.getAttribute("aria-pressed") !== "true";
+    draw.setAttribute("aria-pressed", `${on}`);
+    board.drawArrows(on);
+  });
+  draw.setAttribute("aria-pressed", "false");
+
   const setup = createSetup(
     (chosen) => {
       closeSetup();
@@ -174,7 +181,7 @@ export function showScreen(parent: HTMLElement): void {
   game.className = "game";
   const top = document.createElement("div");
   top.className = "top";
-  top.append(squares, status);
+  top.append(squares, status, draw);
   game.append(top, board.element, below);
   parent.append(game);
   show(match.state);
