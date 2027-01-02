@@ -51,11 +51,9 @@ test.each(positions)("AC-2.12: perft from %s", { timeout: 60_000 }, (_, fen, cou
 });
 
 function perftSearch(position: Search, depth: number): number {
-  const moves = position.moves();
-  if (depth === 1) return moves.length;
-  return moves.reduce((sum, move) => {
-    position.make(move);
-    const count = perftSearch(position, depth - 1);
+  return position.moves().reduce((sum, move) => {
+    if (!position.make(move)) return sum;
+    const count = depth === 1 ? 1 : perftSearch(position, depth - 1);
     position.undo();
     return sum + count;
   }, 0);

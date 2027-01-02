@@ -26,6 +26,12 @@ export const settings = {
   // What the bots count each piece as, in points. The king cannot be taken.
   pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },
   options: 3, // how many of its best moves a bot shows
+  // How far Planner looks. More is stronger and slower, and it must move within 1 second.
+  planner: {
+    depth: 3, // half moves: its own, your reply, its next one
+    captures: 4, // at most this many half moves of taking and check after those
+    sliceMs: 40, // how long it thinks before the screen gets a turn
+  },
   // Each sound is a few notes: when it starts and how long it lasts, in milliseconds,
   // and how high it is. The final sounds are the human's to choose later (D-1).
   sounds: {

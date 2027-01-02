@@ -314,11 +314,19 @@ describe("what bots use", () => {
     const position = search(playAll("f2f3 e7e5 g2g4"));
     const mate = position.moves().find((move) => move.to === "h4");
     if (!mate) throw new Error("there is no mate");
-    position.make(mate);
+    expect(position.make(mate)).toBe(true);
     expect(position.inCheck()).toBe(true);
-    expect(position.moves()).toEqual([]);
+    expect(position.moves().filter((move) => position.make(move))).toEqual([]);
     position.undo();
     expect(position.inCheck()).toBe(false);
     expect(position.moves().length).toBeGreaterThan(20);
+  });
+
+  test("AC-3.6: a search does not make a move that leaves the king in check", () => {
+    const position = search(newGame("4r2k/8/8/8/8/8/4B3/4K3 w - - 0 1"));
+    const pinned = position.moves().find((move) => move.from === "e2");
+    expect(pinned && position.make(pinned)).toBe(false);
+    expect(position.moves().some((move) => move.from === "e2")).toBe(true);
+    expect(position.moves(true)).toEqual([]);
   });
 });

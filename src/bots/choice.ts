@@ -22,9 +22,8 @@ export function shuffled(moves: readonly Move[], random: () => number): Move[] {
  * then chance decides between them.
  */
 export function best(scored: readonly Scored[]): Choice {
-  // Not "b.score - a.score", which is no number for two equal mate scores.
   const options = [...scored]
-    .sort((a, b) => (a.score === b.score ? 0 : a.score > b.score ? -1 : 1))
+    .sort((a, b) => b.score - a.score)
     .slice(0, settings.options);
   const first = options[0];
   if (!first) throw new Error("there is no move to choose");

@@ -44,16 +44,22 @@ type InternalMove = {
   to: number;
   captured?: Piece["type"];
   promotion?: Promotion;
+  piece: Piece["type"];
 };
 type Internals = {
-  _moves(): InternalMove[];
+  _moves(options?: { legal: boolean }): InternalMove[];
+  _isKingAttacked(color: Piece["color"]): boolean;
   _makeMove(move: InternalMove): void;
   _undoMove(): unknown;
 };
 const internals = (chess: Chess) => chess as unknown as Internals;
 
 /** chess.js counts squares in rows of 16, starting at a8. */
-const name = (index: number) => `${FILES[index & 7]}${8 - (index >> 4)}` as Square;
+const NAMES = Array.from(
+  { length: 128 },
+  (_, index) => `${FILES[index & 7]}${8 - (index >> 4)}` as Square,
+);
+const name = (index: number) => NAMES[index] as Square;
 
 function toMove({ from, to, promotion, captured }: InternalMove): Move {
   return {
@@ -156,38 +162,91 @@ export function notation(game: Game, { from, to, promotion }: Move): string {
   return chess.move(promotion ? { from, to, promotion } : { from, to }).san;
 }
 
+/** A move of a search, which also tells what moves: it helps to choose what to try. */
+export type SearchMove = Move & { readonly piece: Piece["type"] };
+
 /**
  * A copy of a game for looking ahead. It is changed by each move and changed back by
- * undo. It is fast because it does not work out endings, which `play` does.
+ * undo. It is fast because it does not work out endings, which `play` does, and only
+ * checks that a move is legal when the move is made.
  */
 export type Search = {
-  /** Every legal move. Empty on checkmate and stalemate only. */
-  moves(): readonly Move[];
-  /** Plays a move that the last call of `moves` for this position gave. */
-  make(move: Move): void;
+  /**
+   * The moves to try, some of which may leave the own king in check, which `make` tells.
+   * With `gaining`, only those that take a piece or turn a pawn into another one.
+   */
+  moves(gaining?: boolean): readonly SearchMove[];
+  /**
+   * Plays a move that the last call of `moves` for this position gave. False, and nothing
+   * changes, if it is not legal.
+   */
+  make(move: Move): boolean;
   undo(): void;
   inCheck(): boolean;
 };
 
+type Board = { _board: (Piece | undefined)[] };
+
+// chess.js also keeps a number for each position, to find repetitions, and working that
+// out takes most of its time. A search does not use it, so these replace the parts of
+// chess.js that would. The perft tests of the search fail if chess.js changes them.
+const FASTER = {
+  _pieceKey: () => 0n,
+  _epKey: () => 0n,
+  _castlingKey: () => 0n,
+  _movePiece(this: Board, from: number, to: number) {
+    this._board[to] = this._board[from];
+    this._board[from] = undefined;
+  },
+  _set(this: Board, square: number, piece: Piece) {
+    this._board[square] = piece;
+  },
+  _clear(this: Board, square: number) {
+    this._board[square] = undefined;
+  },
+};
+
+/** A move of a search. A class, because a search makes very many of them. */
+class Found implements SearchMove {
+  readonly from: Square;
+  readonly to: Square;
+  readonly capture: boolean;
+  readonly piece: Piece["type"];
+  declare readonly captured?: Piece["type"];
+  declare readonly promotion?: Promotion;
+
+  constructor(readonly internal: InternalMove) {
+    this.from = name(internal.from);
+    this.to = name(internal.to);
+    this.capture = Boolean(internal.captured);
+    this.piece = internal.piece;
+    if (internal.captured) this.captured = internal.captured;
+    if (internal.promotion) this.promotion = internal.promotion;
+  }
+}
+
 export function search(game: Game): Search {
   const chess = new Chess(game.fen);
-  const internal = new WeakMap<Move, InternalMove>();
+  Object.assign(chess, FASTER);
+  const inner = internals(chess);
   return {
-    moves: () =>
-      internals(chess)
-        ._moves()
-        .map((one) => {
-          const move = toMove(one);
-          internal.set(move, one);
-          return move;
-        }),
+    moves(gaining) {
+      const found: Found[] = [];
+      for (const internal of inner._moves({ legal: false })) {
+        if (gaining && !internal.captured && !internal.promotion) continue;
+        found.push(new Found(internal));
+      }
+      return found;
+    },
     make(move) {
-      const one = internal.get(move);
-      if (!one) throw new Error("this move is not from this search");
-      internals(chess)._makeMove(one);
+      const us = chess.turn();
+      inner._makeMove((move as Found).internal);
+      if (!inner._isKingAttacked(us)) return true;
+      inner._undoMove();
+      return false;
     },
     undo() {
-      internals(chess)._undoMove();
+      inner._undoMove();
     },
     inCheck: () => chess.inCheck(),
   };

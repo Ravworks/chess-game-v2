@@ -13,6 +13,7 @@ const DRAWS: Record<Extract<Ending, { result: "draw" }>["reason"], string> = {
 export const OPPONENTS: Record<Opponent, string> = {
   random: "Random",
   greedy: "Greedy",
+  planner: "Planner",
   self: "Yourself",
 };
 
@@ -20,6 +21,7 @@ export const OPPONENTS: Record<Opponent, string> = {
 export const SCORES: Record<Exclude<Opponent, "self">, string> = {
   random: "chance of each move",
   greedy: "points it takes",
+  planner: "points it expects to be ahead",
 };
 
 /** What the screen says about a game: whose turn it is, or how it ended. */
@@ -34,5 +36,6 @@ export function statusText({ turn, check, ending }: Game, thinking?: Opponent): 
 
 export function scoreText(bot: Exclude<Opponent, "self">, score: number): string {
   if (bot === "random") return `${Math.round(score * 100)}%`;
+  if (!Number.isFinite(score)) return score > 0 ? "mate" : "mated";
   return score > 0 ? `+${score}` : `${score}`;
 }
