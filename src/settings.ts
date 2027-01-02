@@ -1,13 +1,13 @@
-// All values to tune, in one place. Colours and piece style are the human's to choose
-// later (D-1). These are plain and easy to read.
+// All values to tune, in one place. The human chose the board and the pieces (D-16,
+// D-17). The way of moving and the sounds are still to be chosen (D-1).
 export const settings = {
   colors: {
     background: "#262522", // around the board
-    lightSquare: "#e9e4d4",
-    darkSquare: "#7d9272",
+    lightSquare: "#f1e9d8",
+    darkSquare: "#c3ab85",
     chosenSquare: "#e9c257", // under the piece that was picked up or chosen
-    lastLightSquare: "#b4d2e4", // where the last move came from and went to, on a light
-    lastDarkSquare: "#6a97b0", // and on a dark square
+    lastLightSquare: "#bfd8e8", // where the last move came from and went to, on a light
+    lastDarkSquare: "#85aec6", // and on a dark square
     checkSquare: "#e0786c", // under a king in check
     text: "#f1eee4", // the words next to the board
     dim: "rgba(20, 19, 17, 0.45)", // over the board while a pawn's new piece is chosen

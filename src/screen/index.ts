@@ -13,6 +13,7 @@ import "./screen.css";
 import { button } from "./button.ts";
 import { createMoves } from "./moves.ts";
 import { createPanel, numbered } from "./panel.ts";
+import { answerPresses } from "./press.ts";
 import { createReplay, type View } from "./replay.ts";
 import { createSetup } from "./setup.ts";
 import { createSounds, type Sound } from "./sounds.ts";
@@ -67,6 +68,8 @@ export function showScreen(parent: HTMLElement): void {
   for (const type of ["pointerdown", "pointerup", "keydown"]) {
     document.addEventListener(type, () => sounds.unlock(), { capture: true });
   }
+
+  answerPresses();
 
   const panel = createPanel();
   const moves = createMoves((step) => replay.go(step));
