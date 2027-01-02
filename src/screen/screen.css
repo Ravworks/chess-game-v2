@@ -244,7 +244,8 @@ body {
 }
 
 .choices,
-.actions {
+.actions,
+.done {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -255,12 +256,14 @@ body {
 }
 
 :is(.setup, .options) .choices button,
-:is(.setup, .options) .actions button {
+.setup .actions button,
+.options .done button {
   min-height: 34px;
   padding: 0 10px;
 }
 
-.actions {
+.actions,
+.done {
   justify-content: center;
   gap: 8px;
 }

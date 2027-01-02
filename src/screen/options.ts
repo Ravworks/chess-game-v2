@@ -20,7 +20,7 @@ export function createOptions(
 
   const moving = row<Movement>("Moves", "Movement", MOVEMENTS, "quick", movement);
   const actions = document.createElement("div");
-  actions.className = "actions";
+  actions.className = "done";
   actions.append(button("Done", done));
   element.append(moving.element, actions);
 
