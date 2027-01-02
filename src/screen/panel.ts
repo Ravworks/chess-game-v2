@@ -20,10 +20,12 @@ export function barLengths(scores: readonly number[], chances: boolean): number[
 }
 
 /** The numbers of the best options on the squares they go to, such as "1 3". */
-export function numbered(match: Match): Map<Square, string> {
+export function numbered(match: Match, replay = false): Map<Square, string> {
   const numbers = new Map<Square, string>();
   // Between two bots the next one starts to think at once, so they stay.
   if (match.thinking && match.setup.kind !== "watch") return numbers;
+  // A replay shows only what the bot saw for the move on the board.
+  if (replay && !match.history.at(-1)?.choice) return numbers;
   const choice = lastChoice(match);
   choice?.options.slice(0, settings.boardOptions).forEach(({ move }, i) => {
     const before = numbers.get(move.to);
@@ -34,7 +36,8 @@ export function numbered(match: Match): Map<Square, string> {
 
 export function createPanel(): {
   element: HTMLElement;
-  show(match: Match): void;
+  /** In a replay, only the options for the move on the board are shown. */
+  show(match: Match, replay?: boolean): void;
 } {
   const element = document.createElement("section");
   element.className = "panel";
@@ -52,8 +55,14 @@ export function createPanel(): {
 
   return {
     element,
-    show(match) {
+    show(match, replay = false) {
       const { setup } = match;
+      if (replay && !match.history.at(-1)?.choice) {
+        heading.textContent = "No bot made this move";
+        if (match.history.length === 0) heading.textContent = "The start of the game";
+        list.replaceChildren();
+        return;
+      }
       if (setup.kind === "self") {
         heading.textContent = "You move both sides";
         list.replaceChildren();

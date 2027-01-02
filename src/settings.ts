@@ -92,5 +92,6 @@ export const settings = {
     { name: "Normal", ms: 1000 },
     { name: "Fast", ms: 400 },
   ],
+  wheelStepPx: 50, // how far the wheel turns for one step of a replay
   slideMs: 140, // how long a piece slides after a move by two clicks or taps
 } as const;

@@ -74,6 +74,7 @@ body {
 
 .turn {
   display: flex;
+  align-items: flex-start;
   gap: 6px;
 }
 
@@ -86,7 +87,8 @@ body {
   margin-right: auto;
 }
 
-.controls {
+.controls,
+.replay {
   display: flex;
   flex-shrink: 0;
   flex-wrap: wrap;
@@ -97,6 +99,7 @@ body {
 
 .top button,
 .controls button,
+.replay button,
 .watch button,
 .setup button {
   font: inherit;
@@ -126,6 +129,31 @@ body {
   opacity: 0.8;
 }
 
+/* Four buttons in one row, also on a narrow phone. */
+.controls {
+  gap: 6px;
+}
+
+.controls button,
+.replay button {
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+.replay button[aria-label] {
+  min-width: 48px;
+  font-size: 22px;
+}
+
+.moves [data-ply] {
+  border-radius: 4px;
+}
+
+.moves [aria-current] {
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
 .watch,
 .speeds {
   display: flex;
@@ -146,6 +174,7 @@ body {
 }
 
 .controls button:disabled,
+.replay button:disabled,
 .watch button:disabled {
   opacity: 0.4;
   cursor: default;
@@ -281,6 +310,7 @@ body {
 
 .watch[hidden],
 .controls[hidden],
+.replay[hidden],
 .setup[hidden],
 .details[hidden],
 .panel[hidden] {
@@ -303,6 +333,11 @@ body {
 
 /* Lying down: the words, the moves and the buttons beside the board. */
 @media (orientation: landscape) {
+  /* The column beside the board is narrower than a phone. */
+  .game .controls button {
+    padding: 0 8px;
+  }
+
   .game {
     grid-template-areas: "board status" "board below";
     grid-template-columns: auto 310px;
@@ -317,6 +352,10 @@ body {
     width: 100%;
     height: auto;
     min-height: 0;
+  }
+
+  .top {
+    width: 100%;
   }
 
   .panel,

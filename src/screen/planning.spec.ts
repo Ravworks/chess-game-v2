@@ -168,7 +168,7 @@ test("AC-5.6: a bot's move, Undo and a new game clear the arrows", async ({ page
   await button(page, "Pause").click();
   await draw();
   expect(await arrows(page)).toEqual(["b1c3"]);
-  await button(page, "Play").click();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => arrows(page)).toEqual([]);
   await button(page, "Pause").click();
   await draw();
