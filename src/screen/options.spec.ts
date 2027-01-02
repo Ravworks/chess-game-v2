@@ -195,3 +195,45 @@ test("AC-6.10: the board, Options and the buttons fit without scrolling", async 
     path: `artifacts/screenshots/${info.project.name}-options-open.png`,
   });
 });
+
+test("AC-6.7: with Lift, a piece chosen by a tap travels on without coming down first", async ({
+  page,
+}) => {
+  await bothSides(page);
+  await choose(page, "Lift");
+  const width = () =>
+    page
+      .locator('[data-piece="wp"][data-at="e2"], [data-piece="wp"][data-at="e4"]')
+      .evaluate((pawn) => pawn.getBoundingClientRect().width);
+  const down = await width();
+  await tap(hand, page, "e2");
+  const held = await width();
+  expect(held).toBeCloseTo(down * lift.lift, 0);
+  // From here on every movement stands still, to be looked at.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      animation.pause();
+      return animation;
+    };
+  });
+  await tap(hand, page, "e4");
+  /** How wide the pawn is when this much of its way is done, as a part of all of it. */
+  const at = async (part: number) => {
+    await page.locator('[data-at="e4"]').evaluate((pawn, part) => {
+      const [animation] = pawn.getAnimations();
+      if (!animation) throw new Error("the pawn does not move");
+      animation.currentTime = Number(animation.effect?.getTiming().duration) * part;
+    }, part);
+    return width();
+  };
+  const widths = [await at(0), await at(0.25), await at(0.5), await at(0.75)];
+  widths.push(await at(0.999));
+  // It starts as high as it was held, never rises and falls again, and ends down.
+  expect(widths[0]).toBeCloseTo(held, 0);
+  for (const [i, one] of widths.entries()) {
+    if (i) expect(one).toBeLessThanOrEqual((widths[i - 1] as number) + 0.5);
+  }
+  expect(widths.at(-1)).toBeCloseTo(down, 0);
+});

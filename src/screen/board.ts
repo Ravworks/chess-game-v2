@@ -351,12 +351,15 @@ export function createBoard(
     ) as Square;
   }
 
-  /** Moves the drawing of a piece from one square to another, as it is chosen to. */
+  /**
+   * Moves the drawing of a piece from one square to another, as it is chosen to. A piece
+   * that is `held` up already stays up on the way, and only comes down at the end.
+   */
   function travel(
     element: SVGUseElement,
     from: Square,
     to: Square,
-    andBack = false,
+    { held = false, andBack = false } = {},
   ): void {
     pieces.append(element); // on top of the others while it moves
     const a = corner(from);
@@ -376,7 +379,7 @@ export function createBoard(
     }
     element.animate(
       [
-        { transform: raised(a.x, a.y, 1) },
+        { transform: raised(a.x, a.y, held ? grown : 1) },
         { transform: raised((a.x + b.x) / 2, (a.y + b.y) / 2, grown) },
         { transform: raised(b.x, b.y, 1) },
       ],
@@ -391,9 +394,9 @@ export function createBoard(
   }
 
   /** Shows a piece coming from another square. */
-  function slide(from: Square, to: Square): void {
+  function slide(from: Square, to: Square, held = false): void {
     const element = pieces.querySelector<SVGUseElement>(`[data-at="${to}"]`);
-    if (element) travel(element, from, to);
+    if (element) travel(element, from, to, { held });
   }
 
   /** Lets a lifted piece come down where it was dropped. */
@@ -484,6 +487,8 @@ export function createBoard(
     if (next !== game) arrows.clear();
     // Asked before the game moves on, while the taken piece is still there.
     const taken = move && sliding && next !== game ? takenBy(move) : null;
+    // Also before the board is drawn again, which puts every piece down.
+    const held = lifted !== null && lifted.square === move?.from;
     game = next;
     last = move ? [move.from, move.to] : [];
     lastShown = move;
@@ -491,7 +496,7 @@ export function createBoard(
     if (!move || !sliding) return;
     const { from, to } = move;
     if (taken && movement.fade) fade(...taken);
-    if (!draggedThere) slide(from, to);
+    if (!draggedThere) slide(from, to, held);
     else if (movement.lift !== 1) settle(to);
     // Castling: the king moved two squares, and the rook comes along.
     const columns = FILES.indexOf(to.charAt(0)) - FILES.indexOf(from.charAt(0));
@@ -708,7 +713,7 @@ export function createBoard(
         Square,
       ];
       const knight = pieces.querySelector<SVGUseElement>(`[data-at="${from}"]`);
-      if (knight) travel(knight, from, to, true);
+      if (knight) travel(knight, from, to, { andBack: true });
     },
     drawArrows(on) {
       interrupt();
