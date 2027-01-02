@@ -52,10 +52,12 @@ function unpackPly(before: Game, [text, options]: PackedPly): Ply {
   const choice: Choice | null = options && {
     move,
     options: options.map(([one, score]) => {
-      check(!Number.isNaN(Number(score)));
+      check(typeof score === "string" && !Number.isNaN(Number(score)));
       return { move: find(one), score: Number(score) };
     }),
   };
+  // A bot plays the best of its options.
+  check(!choice || choice.options[0]?.move === move);
   return { move, game: play(before, move), choice };
 }
 
@@ -67,6 +69,7 @@ function unpackMatch(packed: PackedMatch | null): Match | null {
     if (setup.kind === "bot") {
       check(BOTS.includes(setup.bot) && ["w", "b", "random"].includes(setup.colour));
       check(you === "w" || you === "b");
+      check(setup.colour === "random" || setup.colour === you);
     } else {
       check(setup.kind === "self" || setup.kind === "watch");
       if (setup.kind === "watch") {
