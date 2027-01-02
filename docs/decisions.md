@@ -13,6 +13,10 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-13 (rules)** The highlighted squares of a side are those it can move to and those it
+  guards, also with a pinned piece or in check. Why: the human chose this, as it tells
+  better whether a square is safe. Not: real moves only, which is easier to read.
+  Reconsider if: the human finds the board too full.
 - **D-12 (screen)** Bot against bot starts at Normal, 1 second per move, and Slow (2 s)
   and Fast (0.4 s) stay. Why: the human tried them and chose this. Not: another start
   speed or other values. Reconsider if: the human asks for it.
