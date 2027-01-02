@@ -16,7 +16,7 @@ On a computer, U takes a move back, S shows the squares, N opens "New game" and 
 pauses or plays two bots.
 To plan, drag with the right mouse button, or press "Arrows" and drag. A right-click on a
 square, or a tap with "Arrows" on, shows which pieces guard it. "Replay" steps
-through the last game that ended or that you left, also by dragging a slider. Moves make a sound after your first
+through the last game that ended or that you left, also by dragging a slider. Moves and buttons make a sound after your first
 click or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game
