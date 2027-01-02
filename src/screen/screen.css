@@ -137,6 +137,7 @@ body {
 /* Five buttons in one row, also on a narrow phone. */
 .controls {
   gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .controls button,
@@ -145,9 +146,12 @@ body {
   font-size: 15px;
 }
 
+/* Small enough for one row also in a wide system font, and never a second one. */
 .controls button {
-  padding: 0 6px;
-  font-size: 14px;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 /* On its own row above the buttons. */
@@ -381,8 +385,8 @@ body {
 @media (orientation: landscape) {
   /* The column beside the board is narrower than a phone. */
   .game .controls button {
-    padding: 0 4px;
-    font-size: 13px;
+    padding: 0 3px;
+    font-size: 12px;
   }
 
   .game {
