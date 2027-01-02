@@ -13,6 +13,9 @@ D-1, D-2 and so on, in this form:
 
 ## Settled
 
+- **D-16 (screen)** The pieces are the Classic set by Cburnett and others: `standard.svg`
+  from the package cm-chessboard, CC BY-SA 3.0, with credit. Why: the human chose it. Not:
+  our own drawings or icon sets, which the human saw. Reconsider if: the human asks for it.
 - **D-15 (screen)** A right-click, or a tap in arrows mode, shows arrows from the pieces of
   both sides that guard the square. Why: the human asked for it. Not: one side only, or
   arrows that stay once another square or an arrow is chosen.
