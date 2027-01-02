@@ -259,3 +259,68 @@ test("AC-4.7: Restart and a new game stop the old one", async ({ page }) => {
   await expect(turns(page)).toHaveCount(0);
   await expect(button(page, "Pause")).toBeHidden();
 });
+
+test("AC-4.7: the options are numbered on the board while two bots play", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.reload();
+  await watch(page, "Greedy", "Random");
+  await page.clock.runFor(1500);
+  await expect(turns(page)).toHaveCount(1);
+  // The next bot is already at work.
+  await expect(status(page)).toContainText("thinking");
+  await expect(page.locator("[data-badge]").first()).toBeVisible();
+});
+
+test("AC-4.9: everything fits while Planner is watched", async ({ page }) => {
+  await watch(page, "Planner", "Planner");
+  await expect(page.locator(".panel h2")).toContainText("Planner (White)");
+  await button(page, "Pause").click();
+  const heading = await page.locator(".panel h2").boundingBox();
+  expect(heading?.height).toBeLessThan(25);
+  expect(
+    await page.locator(".panel h2").evaluate((h) => h.scrollWidth - h.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  await expectFits(page, [".board", ".moves", ".panel", ".controls", ".watch"]);
+});
+
+test("AC-4.5: the newest move stays in view when the list changes size", async ({
+  page,
+}) => {
+  const wide = { width: 1280, height: 720 };
+  await page.setViewportSize(wide);
+  await page.clock.install();
+  await page.reload();
+  await watch(page, "Random", "Random");
+  await button(page, "Fast").click();
+  await page.clock.runFor(30_000);
+  await button(page, "Pause").click();
+  expect(await turns(page).count()).toBeGreaterThan(25);
+  const newest = () => expect(turns(page).last()).toBeInViewport({ ratio: 0.95 });
+  await newest();
+  // Turned upright, and back.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await newest();
+  await page.setViewportSize(wide);
+  await newest();
+  // Lying down, the setup leaves the list less room.
+  await button(page, "New game").click();
+  await page.getByRole("radio", { name: "Watch two bots" }).check();
+  await newest();
+});
+
+test("AC-4.3: as black a pawn can become another piece", async ({ page }) => {
+  await against(page, "Random", "Black");
+  const at = (square: Square) => centre(page, square, "b");
+  // With this seed, these moves take a pawn to the last row.
+  for (const move of "b7b5 b5b4 b4c3 c3c2 c2d1".split(" ")) {
+    await expect(status(page)).toContainText("Black to move");
+    await hand.tap(await at(move.slice(0, 2) as Square));
+    await hand.tap(await at(move.slice(2) as Square));
+  }
+  await expect(page.locator("[data-choose]")).toHaveCount(4);
+  // The choices go from the last row inwards: d1, d2, d3, d4.
+  await hand.tap(await at("d4"));
+  await expect.poll(async () => (await shown(page, "b")).d1).toBe("bn");
+});

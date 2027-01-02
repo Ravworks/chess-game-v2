@@ -22,7 +22,8 @@ export function barLengths(scores: readonly number[], chances: boolean): number[
 /** The numbers of the best options on the squares they go to, such as "1 3". */
 export function numbered(match: Match): Map<Square, string> {
   const numbers = new Map<Square, string>();
-  if (match.thinking) return numbers;
+  // Between two bots the next one starts to think at once, so they stay.
+  if (match.thinking && match.setup.kind !== "watch") return numbers;
   const choice = lastChoice(match);
   choice?.options.slice(0, settings.boardOptions).forEach(({ move }, i) => {
     const before = numbers.get(move.to);

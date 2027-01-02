@@ -10,6 +10,14 @@ export function createMoves(): { element: HTMLElement; show(match: Match): void 
   const written = new WeakMap<Ply, string>();
   let shown: readonly Ply[] = [];
 
+  /** The newest move stays in view. */
+  const follow = () => {
+    element.scrollLeft = element.scrollWidth;
+    element.scrollTop = element.scrollHeight;
+  };
+  // Also when the list changes size, as after turning the screen.
+  new ResizeObserver(follow).observe(element);
+
   function span(text: string): HTMLSpanElement {
     const part = document.createElement("span");
     part.textContent = text;
@@ -37,9 +45,7 @@ export function createMoves(): { element: HTMLElement; show(match: Match): void 
         turns.push(turn);
       }
       element.replaceChildren(...turns);
-      // The newest move stays in view.
-      element.scrollLeft = element.scrollWidth;
-      element.scrollTop = element.scrollHeight;
+      follow();
     },
   };
 }

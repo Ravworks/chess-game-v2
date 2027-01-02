@@ -179,7 +179,7 @@ body {
 
 .panel {
   flex-shrink: 0;
-  width: 300px;
+  width: 100%;
   /* Room for the options, so that the board does not move when they appear. */
   min-height: 121px;
   font-size: 15px;
@@ -188,7 +188,9 @@ body {
 
 .panel h2 {
   margin: 0 0 4px;
-  font-size: 14px;
+  /* One line, also the longest one, so that nothing below it moves down. */
+  white-space: nowrap;
+  font-size: 13px;
   font-weight: normal;
   text-align: center;
 }
