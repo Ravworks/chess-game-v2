@@ -25,6 +25,16 @@ export const settings = {
     ring: 0.44, // radius around a piece that can be taken
     ringWidth: 0.09,
   },
+  // The squares each side can move to or guards. Their look is the human's to choose
+  // later (D-1).
+  highlights: {
+    yours: "#6d3fc4",
+    theirs: "#e0701b",
+    tintOpacity: 0.5,
+    edge: 0.1, // left free around a tint on the last move, as a part of a square
+    corner: 0.34, // the sides of a corner's triangle
+    frameWidth: 0.08,
+  },
   // What the bots count each piece as, in points. The king cannot be taken.
   pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },
   // How many of its best moves a bot shows in the list, and how many of those are also

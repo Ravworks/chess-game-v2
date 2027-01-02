@@ -8,9 +8,11 @@ import {
   newGame,
   type Piece,
   type Promotion,
+  reach,
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
+import { highlight, type Style } from "./highlights.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
 import { svgElement } from "./svg.ts";
 
@@ -77,6 +79,8 @@ export function createBoard(
   show(game: Game, last: Move | null, slide?: boolean): void;
   /** Writes a number on each of these squares. */
   number(numbers: ReadonlyMap<Square, string>): void;
+  /** Highlights the squares each side can move to or guards, or null for none. */
+  highlight(style: Style | null): void;
   /** Forgets what the player was doing, and puts this colour at the bottom. */
   reset(bottom: Colour): void;
 } {
@@ -89,6 +93,7 @@ export function createBoard(
   /** Whether the move being passed on was dragged, so its piece is there already. */
   let draggedThere = false;
   let chosen: Square | null = null;
+  let style: Style | null = null;
   let press: Press | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
   let promoting: { from: Square; to: Square; dragged: boolean } | null = null;
@@ -107,6 +112,7 @@ export function createBoard(
   }
   const squares = svgElement("g", {});
   const pieces = svgElement("g", {});
+  const highlights = svgElement("g", { class: "highlights" });
   const coordinates = svgElement("g", {
     class: "coordinates",
     "aria-hidden": "true",
@@ -114,7 +120,16 @@ export function createBoard(
   const marks = svgElement("g", { class: "marks" });
   const chooser = svgElement("g", { class: "chooser" });
   const badges = svgElement("g", { class: "badges", "aria-hidden": "true" });
-  board.append(definitions, squares, coordinates, marks, pieces, badges, chooser);
+  board.append(
+    definitions,
+    squares,
+    highlights,
+    coordinates,
+    marks,
+    pieces,
+    badges,
+    chooser,
+  );
   /** The squares of the open chooser, and what each one stands for. */
   const choices = new Map<Square, Promotion>();
 
@@ -225,11 +240,35 @@ export function createBoard(
       rectangle.toggleAttribute("data-check", isChecked);
       rectangle.toggleAttribute("data-last", isLast);
     }
+    highlightSquares(marked);
     const targets = marked ? movesFrom(game, marked) : [];
     marks.replaceChildren(
       ...[...new Map(targets.map((move) => [move.to, move.capture]))].map(
         ([square, capture]) => mark(square, capture),
       ),
+    );
+  }
+
+  /** "Yours" is the side at the bottom. */
+  function highlightSquares(marked: Square | null): void {
+    if (!style) {
+      highlights.replaceChildren();
+      return;
+    }
+    const yours = reach(game, bottom);
+    const theirs = reach(game, bottom === "w" ? "b" : "w");
+    const shown = style;
+    highlights.replaceChildren(
+      ...[...rectangles.keys()].flatMap((square) => {
+        const sides = [
+          ...(yours.has(square) ? ["yours" as const] : []),
+          ...(theirs.has(square) ? ["theirs" as const] : []),
+        ];
+        // The colour of the last move and of the chosen square stays around a tint.
+        const edge =
+          square === marked || last.includes(square) ? settings.highlights.edge : 0;
+        return highlight(shown, square, corner(square), sides, edge);
+      }),
     );
   }
 
@@ -482,6 +521,10 @@ export function createBoard(
           return badge;
         }),
       );
+    },
+    highlight(next) {
+      style = next;
+      colourSquares();
     },
     reset(colour) {
       interrupt();
