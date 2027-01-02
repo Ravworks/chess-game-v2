@@ -36,6 +36,7 @@ One player who knows chess, on a desktop or a phone.
   arrows mode, shows arrows from the pieces that guard it.
 - Scrolling through a replay of the last game, also one of bot against bot
 - Simple sounds
+- Keys on a computer: U undo, S squares, N new game, and Space to pause or play bots
 - A button that tints the squares each side guards
 
 ## Out of scope
