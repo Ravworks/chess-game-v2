@@ -41,6 +41,14 @@ export function createReplay(
   const element = document.createElement("div");
   element.className = "replay";
   element.hidden = true;
+  /** Drags through the whole game. */
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.min = "0";
+  slider.step = "1";
+  slider.setAttribute("aria-label", "Move in the replay");
+  slider.addEventListener("input", () => go(Number(slider.value)));
+  element.append(slider);
   const buttons = STEPS.map(({ text, name, to }) => {
     const one = button(text, () => go(to(step)));
     one.setAttribute("aria-label", name);
@@ -60,6 +68,8 @@ export function createReplay(
     for (const { one, to } of buttons) {
       one.disabled = Math.min(Math.max(to(step), 0), record.history.length) === step;
     }
+    slider.max = `${record.history.length}`;
+    slider.value = `${step}`;
     const match = { ...record, history: record.history.slice(0, step) };
     show({ record, step, match, forward });
   }

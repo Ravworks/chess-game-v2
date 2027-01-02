@@ -71,6 +71,40 @@ test("AC-5.7, AC-5.8: the buttons step through the last game", async ({ page }, 
   await save(page, info.project.name, "replay");
 });
 
+const slider = (page: Page) => page.getByRole("slider", { name: "Move in the replay" });
+
+test("AC-5.8: the slider drags through the game, and follows the rest", async ({
+  page,
+}, info) => {
+  await bothSides(page);
+  await playAll(page, MATE);
+  await button(page, "Replay").click();
+  await expect(slider(page)).toHaveValue("0");
+  const box = await slider(page).boundingBox();
+  if (!box) throw new Error("there is no slider");
+  const y = box.y + box.height / 2;
+  // With a mouse or a finger, from the left end to the right one and back to the middle.
+  await hand.down({ x: box.x + 2, y });
+  await hand.move({ x: box.x + box.width - 2, y });
+  await expectShown(page, afterMate);
+  await expect(status(page)).toContainText("Checkmate");
+  await hand.move({ x: box.x + box.width / 2, y });
+  await hand.up();
+  await expect(status(page)).toHaveText("Replay: step 2 of 4");
+  await expectShown(page, after(["f2", "f3"], ["e7", "e5"]));
+  await expect(current(page)).toHaveText("e5");
+  await save(page, info.project.name, "replay-slider");
+  await button(page, "One move on").click();
+  await expect(slider(page)).toHaveValue("3");
+  await page.locator('.moves [data-ply="1"]').click();
+  await expect(slider(page)).toHaveValue("1");
+  // On the slider itself, a key steps once, not twice.
+  await slider(page).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider(page)).toHaveValue("2");
+  await expect(status(page)).toHaveText("Replay: step 2 of 4");
+});
+
 test("AC-5.8: the arrow keys and the wheel step too", async ({ page, hasTouch }) => {
   test.skip(hasTouch, "a phone has neither");
   await bothSides(page);
@@ -236,7 +270,7 @@ async function expectAllFits(page: Page) {
   const board = await page.locator(".board").boundingBox();
   if (!board) throw new Error("there is no board");
   expect(board.width).toBeGreaterThanOrEqual(320);
-  for (const one of await page.locator("button:visible, .status").all()) {
+  for (const one of await page.locator("button:visible, input:visible, .status").all()) {
     const box = await one.boundingBox();
     if (!box) throw new Error("it is not shown");
     const name = await one.textContent();

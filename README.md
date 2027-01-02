@@ -13,7 +13,7 @@ both sides yourself, or watch two bots with pause and three speeds. The moves ar
 game again. A bot shows its 5 best options and their scores, and numbers the best 3 on the
 board. "Squares" tints what each side guards: where it could take a piece.
 To plan, drag with the right mouse button, or press "Arrows" and drag. "Replay" steps
-through the last game that ended or that you left. Moves make a sound after your first
+through the last game that ended or that you left, also by dragging a slider. Moves make a sound after your first
 click or tap.
 
 Later versions replace this same artifact, so the link stays the same. To run the game

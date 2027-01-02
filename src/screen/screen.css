@@ -129,6 +129,22 @@ body {
   font-size: 15px;
 }
 
+/* On its own row above the buttons. */
+.replay {
+  column-gap: 8px;
+  row-gap: 2px;
+}
+
+.replay input {
+  flex-basis: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--chosen);
+  /* A finger drags the knob, and never scrolls the page. */
+  touch-action: none;
+  cursor: pointer;
+}
+
 .replay button[aria-label] {
   min-width: 48px;
   font-size: 22px;
