@@ -1,11 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
+  allMoves,
   type Game,
   movesFrom,
   newGame,
+  notation,
   type Promotion,
   play,
   type Square,
+  search,
   startPosition,
 } from "./index.ts";
 
@@ -119,6 +122,7 @@ describe("en passant", () => {
       from: "e5",
       to: "d6",
       capture: true,
+      captured: "p",
     });
     const next = playAll("e5d6", game);
     expect(next.position.d5).toBeUndefined();
@@ -256,5 +260,41 @@ describe("check and the end of the game", () => {
   test("AC-2.9: checkmate on the last of those moves is still checkmate", () => {
     const mate = playAll("b1b8", newGame("7k/8/6K1/8/8/8/8/1R6 w - - 99 80"));
     expect(mate.ending).toEqual({ result: "checkmate", winner: "w" });
+  });
+});
+
+describe("what bots use", () => {
+  test("AC-3.5: a move tells which piece it takes, also en passant", () => {
+    const game = playAll("e2e4 a7a6 e4e5 d7d5");
+    const taking = allMoves(game).filter((move) => move.capture && move.from === "e5");
+    expect(taking).toEqual([{ from: "e5", to: "d6", capture: true, captured: "p" }]);
+    expect(allMoves(newGame()).some((move) => "captured" in move)).toBe(false);
+  });
+
+  test("AC-3.7: moves are written in chess notation", () => {
+    const written = (fen: string, from: Square, to: Square) => {
+      const game = newGame(fen);
+      const move = allMoves(game).find((one) => one.from === from && one.to === to);
+      return move && notation(game, move);
+    };
+    const both = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
+    expect(written(both, "e1", "g1")).toBe("O-O");
+    expect(written(both, "a1", "a8")).toBe("Rxa8+");
+  });
+
+  test("AC-2.9: a finished game has no moves", () => {
+    expect(allMoves(playAll("f2f3 e7e5 g2g4 d8h4"))).toEqual([]);
+  });
+
+  test("AC-3.6: a search can be undone, and sees check", () => {
+    const position = search(playAll("f2f3 e7e5 g2g4"));
+    const mate = position.moves().find((move) => move.to === "h4");
+    if (!mate) throw new Error("there is no mate");
+    position.make(mate);
+    expect(position.inCheck()).toBe(true);
+    expect(position.moves()).toEqual([]);
+    position.undo();
+    expect(position.inCheck()).toBe(false);
+    expect(position.moves().length).toBeGreaterThan(20);
   });
 });

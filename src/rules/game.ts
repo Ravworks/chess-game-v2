@@ -10,6 +10,8 @@ export type Move = {
   readonly promotion?: Promotion;
   /** Takes a piece, also en passant, where that piece is not on `to`. */
   readonly capture: boolean;
+  /** The type of the piece taken. */
+  readonly captured?: Piece["type"];
 };
 
 export type Ending =
@@ -40,12 +42,13 @@ export type Game = {
 type InternalMove = {
   from: number;
   to: number;
-  captured?: string;
+  captured?: Piece["type"];
   promotion?: Promotion;
 };
 type Internals = {
   _moves(): InternalMove[];
   _makeMove(move: InternalMove): void;
+  _undoMove(): unknown;
 };
 const internals = (chess: Chess) => chess as unknown as Internals;
 
@@ -53,8 +56,13 @@ const internals = (chess: Chess) => chess as unknown as Internals;
 const name = (index: number) => `${FILES[index & 7]}${8 - (index >> 4)}` as Square;
 
 function toMove({ from, to, promotion, captured }: InternalMove): Move {
-  const move = { from: name(from), to: name(to), capture: Boolean(captured) };
-  return promotion ? { ...move, promotion } : move;
+  return {
+    from: name(from),
+    to: name(to),
+    capture: Boolean(captured),
+    ...(captured && { captured }),
+    ...(promotion && { promotion }),
+  };
 }
 
 function ending(
@@ -135,4 +143,52 @@ export function play(
   if (!internal) return game;
   internals(chess)._makeMove(internal);
   return describe(chess, game.seen);
+}
+
+/** Every legal move, and none once the game is over. */
+export function allMoves(game: Game): readonly Move[] {
+  return game.moves;
+}
+
+/** A legal move as it is written down, such as "Nxe5" or "O-O". */
+export function notation(game: Game, { from, to, promotion }: Move): string {
+  const chess = new Chess(game.fen);
+  return chess.move(promotion ? { from, to, promotion } : { from, to }).san;
+}
+
+/**
+ * A copy of a game for looking ahead. It is changed by each move and changed back by
+ * undo. It is fast because it does not work out endings, which `play` does.
+ */
+export type Search = {
+  /** Every legal move. Empty on checkmate and stalemate only. */
+  moves(): readonly Move[];
+  /** Plays a move that the last call of `moves` for this position gave. */
+  make(move: Move): void;
+  undo(): void;
+  inCheck(): boolean;
+};
+
+export function search(game: Game): Search {
+  const chess = new Chess(game.fen);
+  const internal = new WeakMap<Move, InternalMove>();
+  return {
+    moves: () =>
+      internals(chess)
+        ._moves()
+        .map((one) => {
+          const move = toMove(one);
+          internal.set(move, one);
+          return move;
+        }),
+    make(move) {
+      const one = internal.get(move);
+      if (!one) throw new Error("this move is not from this search");
+      internals(chess)._makeMove(one);
+    },
+    undo() {
+      internals(chess)._undoMove();
+    },
+    inCheck: () => chess.inCheck(),
+  };
 }
