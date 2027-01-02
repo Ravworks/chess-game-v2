@@ -2,6 +2,7 @@
 // No screen.
 import { type BotName, type Choice, choose, seeded } from "../bots/index.ts";
 import { type Game, type Move, newGame, type Piece, play } from "../rules/index.ts";
+import { pack, type Store, unpack } from "./saved.ts";
 
 export type Colour = Piece["color"];
 
@@ -79,6 +80,7 @@ export function createMatch({
   paceMs,
   changed,
   chooser = choose,
+  store,
 }: {
   setup: Setup;
   /** Numbers from 0 to 1, seeded. */
@@ -90,6 +92,8 @@ export function createMatch({
   changed: (match: Match, change: Change) => void;
   /** How a bot chooses. Tests set it. */
   chooser?: typeof choose;
+  /** Keeps the last game after the page is closed. */
+  store?: Store;
 }) {
   /** Calls off the bot's move that is being worked out. */
   let thought: AbortController | null = null;
@@ -100,6 +104,19 @@ export function createMatch({
   let seed: number | null = null;
   let pace = paceMs;
   let match: Match = fresh(setup);
+  const saved = unpack(store?.read() ?? null);
+  /**
+   * The latest game that ended or was left. One that was being played when the page was
+   * closed has been left.
+   */
+  let last: Match | null = saved.current ?? saved.last;
+
+  /** Writes down both games. A game that has ended is the last one at once. */
+  function keep(): void {
+    const moved = match.history.length > 0;
+    if (moved && gameOf(match).ending) last = match;
+    store?.write(pack({ current: moved ? match : null, last }));
+  }
 
   function fresh(next: Setup): Match {
     let you: Colour | null = null;
@@ -118,6 +135,7 @@ export function createMatch({
 
   function set(next: Partial<Match>, change: Change): void {
     match = { ...match, ...next };
+    if (next.history) keep();
     changed(match, change);
   }
 
@@ -172,6 +190,8 @@ export function createMatch({
       return match;
     },
     yourTurn,
+    /** The last game, to look at. Null while there is none. */
+    lastGame: (): Match | null => last && { ...last, thinking: false, paused: false },
     canUndo: () => undone(match) !== null,
     /** The player's move. Nothing happens if it is not their turn or not legal. */
     play(move: Move): void {
@@ -186,7 +206,9 @@ export function createMatch({
     start(next: Setup = match.setup): void {
       callOff();
       seed = null;
+      if (match.history.length > 0) last = match;
       match = fresh(next);
+      keep();
       changed(match, "new");
       go();
     },

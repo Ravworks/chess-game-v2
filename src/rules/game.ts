@@ -1,6 +1,6 @@
 // All the official rules, with chess.js (D-3) as the move generator.
 import { Chess } from "chess.js";
-import { FILES, type Piece, type Position, type Square } from "./position.ts";
+import { FILES, type Piece, type Position, RANKS, type Square } from "./position.ts";
 
 export type Promotion = "q" | "r" | "b" | "n";
 
@@ -149,6 +149,37 @@ export function play(
   if (!internal) return game;
   internals(chess)._makeMove(internal);
   return describe(chess, game.seen);
+}
+
+/**
+ * The squares a side guards: where it could take an opposing piece that stood there,
+ * also with a pinned piece or in check. Moving there without taking does not count, so a
+ * pawn guards only its diagonals. Never a king's square, and none once the game is over.
+ */
+export function guarded(game: Game, colour: Piece["color"]): ReadonlySet<Square> {
+  const found = new Set<Square>();
+  if (game.ending) return found;
+  const chess = new Chess(game.fen);
+  for (const file of FILES) {
+    for (const rank of RANKS) {
+      const square: Square = `${file}${rank}`;
+      const king = game.position[square]?.type === "k";
+      if (!king && chess.attackers(square, colour).length > 0) found.add(square);
+    }
+  }
+  return found;
+}
+
+/**
+ * The squares of the pieces of one side that guard this square, as `guarded` means it.
+ */
+export function guards(
+  game: Game,
+  square: Square,
+  colour: Piece["color"],
+): readonly Square[] {
+  if (!guarded(game, colour).has(square)) return [];
+  return new Chess(game.fen).attackers(square, colour);
 }
 
 /** Every legal move, and none once the game is over. */

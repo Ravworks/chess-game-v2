@@ -25,6 +25,23 @@ export const settings = {
     ring: 0.44, // radius around a piece that can be taken
     ringWidth: 0.09,
   },
+  // The squares each side guards, as a tint (D-14).
+  highlights: {
+    yours: "#6d3fc4",
+    theirs: "#e0701b",
+    tintOpacity: 0.5,
+    edge: 0.1, // left free around a tint on the last move, as a part of a square
+  },
+  // The arrows you draw. Lengths are parts of a square.
+  arrows: {
+    color: "#c2255c",
+    opacity: 0.8,
+    width: 0.16,
+    head: 0.42, // the length of the point
+    headWidth: 0.46,
+    start: 0.2, // how far from the middle of the first square it begins
+    outlineWidth: 0.08, // around the square whose guards are shown
+  },
   // What the bots count each piece as, in points. The king cannot be taken.
   pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },
   // How many of its best moves a bot shows in the list, and how many of those are also
@@ -73,5 +90,6 @@ export const settings = {
     { name: "Normal", ms: 1000 },
     { name: "Fast", ms: 400 },
   ],
+  wheelStepPx: 50, // how far the wheel turns for one step of a replay
   slideMs: 140, // how long a piece slides after a move by two clicks or taps
 } as const;

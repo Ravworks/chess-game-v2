@@ -3,6 +3,8 @@
 import type { Colour } from "../game/index.ts";
 import {
   type Game,
+  guarded,
+  guards,
   type Move,
   movesFrom,
   newGame,
@@ -11,6 +13,8 @@ import {
   type Square,
 } from "../rules/index.ts";
 import { settings } from "../settings.ts";
+import { createArrows } from "./arrows.ts";
+import { highlight } from "./highlights.ts";
 import { PIECE_SHAPES } from "./pieces.ts";
 import { svgElement } from "./svg.ts";
 
@@ -77,6 +81,10 @@ export function createBoard(
   show(game: Game, last: Move | null, slide?: boolean): void;
   /** Writes a number on each of these squares. */
   number(numbers: ReadonlyMap<Square, string>): void;
+  /** Highlights the squares each side guards, or not. */
+  highlight(on: boolean): void;
+  /** While on, dragging with a finger or the left button draws arrows. */
+  drawArrows(on: boolean): void;
   /** Forgets what the player was doing, and puts this colour at the bottom. */
   reset(bottom: Colour): void;
 } {
@@ -89,7 +97,12 @@ export function createBoard(
   /** Whether the move being passed on was dragged, so its piece is there already. */
   let draggedThere = false;
   let chosen: Square | null = null;
+  let highlighting = false;
   let press: Press | null = null;
+  /** Whether a drag draws an arrow, with a finger or the left button too. */
+  let arrowsOn = false;
+  /** An arrow that is being drawn. `dragged` once it has left its square. */
+  let drawing: { pointerId: number; from: Square; dragged: boolean } | null = null;
   /** A pawn's move that waits for the player to choose what it becomes. */
   let promoting: { from: Square; to: Square; dragged: boolean } | null = null;
 
@@ -107,6 +120,7 @@ export function createBoard(
   }
   const squares = svgElement("g", {});
   const pieces = svgElement("g", {});
+  const highlights = svgElement("g", { class: "highlights" });
   const coordinates = svgElement("g", {
     class: "coordinates",
     "aria-hidden": "true",
@@ -114,7 +128,18 @@ export function createBoard(
   const marks = svgElement("g", { class: "marks" });
   const chooser = svgElement("g", { class: "chooser" });
   const badges = svgElement("g", { class: "badges", "aria-hidden": "true" });
-  board.append(definitions, squares, coordinates, marks, pieces, badges, chooser);
+  const arrows = createArrows(corner);
+  board.append(
+    definitions,
+    squares,
+    highlights,
+    coordinates,
+    marks,
+    pieces,
+    arrows.element,
+    badges,
+    chooser,
+  );
   /** The squares of the open chooser, and what each one stands for. */
   const choices = new Map<Square, Promotion>();
 
@@ -225,11 +250,34 @@ export function createBoard(
       rectangle.toggleAttribute("data-check", isChecked);
       rectangle.toggleAttribute("data-last", isLast);
     }
+    highlightSquares(marked);
     const targets = marked ? movesFrom(game, marked) : [];
     marks.replaceChildren(
       ...[...new Map(targets.map((move) => [move.to, move.capture]))].map(
         ([square, capture]) => mark(square, capture),
       ),
+    );
+  }
+
+  /** "Yours" is the side at the bottom. */
+  function highlightSquares(marked: Square | null): void {
+    if (!highlighting) {
+      highlights.replaceChildren();
+      return;
+    }
+    const yours = guarded(game, bottom);
+    const theirs = guarded(game, bottom === "w" ? "b" : "w");
+    highlights.replaceChildren(
+      ...[...rectangles.keys()].flatMap((square) => {
+        const sides = [
+          ...(yours.has(square) ? ["yours" as const] : []),
+          ...(theirs.has(square) ? ["theirs" as const] : []),
+        ];
+        // The colour of the last move and of the chosen square stays around a tint.
+        const edge =
+          square === marked || last.includes(square) ? settings.highlights.edge : 0;
+        return highlight(square, corner(square), sides, edge);
+      }),
     );
   }
 
@@ -328,6 +376,8 @@ export function createBoard(
   /** Shows a game, and slides the piece of the move that led to it. */
   function show(next: Game, move: Move | null, sliding = true): void {
     const king = move && game.position[move.from]?.type === "k";
+    // The arrows were about the position that is gone.
+    if (next !== game) arrows.clear();
     game = next;
     last = move ? [move.from, move.to] : [];
     draw();
@@ -360,8 +410,33 @@ export function createBoard(
     element.style.transform = translate(x - 0.5, y - 0.5);
   }
 
+  /** Shows what guards this square, or nothing if it was shown already. */
+  function showGuards(square: Square): void {
+    if (arrows.guarding === square) {
+      arrows.unguard();
+      return;
+    }
+    // In the colours of "Squares": yours is the side at the bottom.
+    const { yours, theirs } = settings.highlights;
+    arrows.guard(
+      square,
+      (["w", "b"] as const).flatMap((colour) =>
+        guards(game, square, colour).map((from) => ({
+          from,
+          color: colour === bottom ? yours : theirs,
+        })),
+      ),
+    );
+  }
+
+  function stopArrow(): void {
+    drawing = null;
+    arrows.preview("a1", null);
+  }
+
   /** Forgets a press that will not be released, and puts its piece back. */
   function interrupt(): void {
+    stopArrow();
     if (!press) return;
     press = null;
     board.classList.remove("dragging");
@@ -369,12 +444,19 @@ export function createBoard(
   }
 
   board.addEventListener("pointerdown", (event) => {
-    // A second finger and the other mouse buttons do nothing.
-    if (!event.isPrimary || event.button !== 0) return;
+    // A second finger and the middle and other mouse buttons do nothing.
+    const right = event.button === 2;
+    if (!event.isPrimary || (event.button !== 0 && !right)) return;
     interrupt();
     const square = squareAt(event);
     if (!square) return;
     event.preventDefault();
+    if (right || arrowsOn) {
+      if (promoting) return callOff();
+      board.setPointerCapture(event.pointerId);
+      drawing = { pointerId: event.pointerId, from: square, dragged: false };
+      return;
+    }
     if (promoting) {
       const { from, to, dragged } = promoting;
       const type = choices.get(square);
@@ -384,6 +466,8 @@ export function createBoard(
       } else callOff();
       return;
     }
+    // Selecting another square lets go of the guards that are shown.
+    if (square !== arrows.guarding) arrows.unguard();
     board.setPointerCapture(event.pointerId);
     press = {
       pointerId: event.pointerId,
@@ -396,6 +480,13 @@ export function createBoard(
   });
 
   board.addEventListener("pointermove", (event) => {
+    if (drawing && event.pointerId === drawing.pointerId) {
+      if (event.buttons === 0) return stopArrow();
+      const over = squareAt(event);
+      if (over !== drawing.from) drawing.dragged = true;
+      arrows.preview(drawing.from, over);
+      return;
+    }
     if (!press || event.pointerId !== press.pointerId) return;
     // The button was released somewhere that did not tell us.
     if (event.buttons === 0) return interrupt();
@@ -413,6 +504,16 @@ export function createBoard(
   });
 
   board.addEventListener("pointerup", (event) => {
+    if (drawing && event.pointerId === drawing.pointerId) {
+      const { from, dragged } = drawing;
+      const to = squareAt(event);
+      stopArrow();
+      if (to && to !== from) {
+        arrows.unguard();
+        arrows.toggle(from, to);
+      } else if (to && !dragged) showGuards(to);
+      return;
+    }
     if (!press || event.pointerId !== press.pointerId) return;
     const { square, dragging } = press;
     press = null;
@@ -436,7 +537,7 @@ export function createBoard(
 
   for (const type of ["pointercancel", "lostpointercapture"] as const) {
     board.addEventListener(type, (event) => {
-      if (press && event.pointerId === press.pointerId) {
+      if (event.pointerId === (press ?? drawing)?.pointerId) {
         interrupt();
       }
     });
@@ -482,6 +583,16 @@ export function createBoard(
           return badge;
         }),
       );
+    },
+    drawArrows(on) {
+      interrupt();
+      arrowsOn = on;
+      chosen = null;
+      colourSquares();
+    },
+    highlight(on) {
+      highlighting = on;
+      colourSquares();
     },
     reset(colour) {
       interrupt();

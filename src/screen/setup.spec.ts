@@ -215,11 +215,11 @@ test("AC-4.7: two bots play, pause, play on and can be undone", async ({
   await page.clock.runFor(5000);
   expect(await turns(page).allTextContents()).toEqual(written);
 
-  await button(page, "Play").click();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.clock.runFor(1500);
   await expect(turns(page)).toHaveCount(2);
   await button(page, "Undo").click();
-  await expect(button(page, "Play")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
   await page.clock.runFor(5000);
   await expect(page.locator(".moves")).not.toContainText("3.");
 });
